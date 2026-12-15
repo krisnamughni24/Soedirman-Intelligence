@@ -15,7 +15,12 @@
   const tip = $('#tip');
   let CAT = null, PROV = new Map(), BOOK = new Map(), SEARCH = null;
   const DOS = new Map();
-  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1 };
+  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1, metric: 'tim_inti', sx: 'miskin', sy: 'tumbuh', comp: 'tim_inti', tm: 'desa', org: 'satgas', cols: ['sipil', 'tni', 'polri'] };
+  const PDRBC = ['var(--amb)', 'var(--g)', 'var(--cy)', 'var(--wE)', 'var(--wF)', 'var(--wG)', 'var(--dim)'];
+  let OBS = [];
+  const track = (o) => { if (o) OBS.push(o); return o; };
+  let STRUK = null;
+  const struktur = async () => STRUK || (STRUK = await (await fetch('data/struktur.json')).json());
 
   // ---------------------------------------------------------------- clock and theme
   const clock = $('#clock');
@@ -283,19 +288,24 @@
       <div class="sec">ISU STRATEGIS · KARTU 4W</div>
       <div class="issues">${D.isu.map((i) => `<details class="issue"><summary><span class="tag">${esc(i.kode)} · ${esc(i.tag)}</span><b>${esc(i.judul)}</b></summary><p class="fakta">${esc(i.fakta)}</p>
         <div class="w4">${[['APA', i.apa], ['MENGAPA', i.mengapa], ['KE MANA', i.kemana], ['BAGAIMANA', i.bagaimana]].filter(([, v]) => v && v.length).map(([l, v]) => `<div><b>${l}</b><ul>${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></details>`).join('')}</div>
-      <div class="sec">KABUPATEN DAN KOTA · ${D.kab.length} WILAYAH · klik baris untuk kecamatan</div>
-      <div class="tbwrap"><table class="tb" id="kabtb"><thead><tr><th data-s="nama">Kab/kota</th><th data-s="kepala">Bupati/wali kota</th><th data-s="penduduk">Penduduk</th><th data-s="miskin">Miskin %</th><th data-s="kec">Kec</th><th data-s="desa">Desa</th><th data-s="kel">Kel</th></tr></thead><tbody>${D.kab.map(rowK).join('')}</tbody></table></div>
-      <p class="note">Penduduk: ${esc(D.pop_src || 'lihat sumber lampiran')}. Kepala daerah dan kemiskinan seperti tercetak di lampiran.</p>
+      <div class="sec">KABUPATEN DAN KOTA · ${D.kab.length} WILAYAH</div>
+      <div class="panel"><div class="mapbar" role="group" aria-label="Ukuran kab/kota">${[['penduduk', 'PENDUDUK'], ['miskin', 'MISKIN %'], ['kec', 'KECAMATAN'], ['desa', 'DESA'], ['kel', 'KELURAHAN']].map(([k, l], i) => `<button type="button" class="seg${i === 0 ? ' on' : ''}" data-km="${k}">${l}</button>`).join('')}</div>
+        <div class="vbox" id="kabchart"></div><p class="note">Klik batang untuk melihat kecamatannya. Penduduk: ${esc(D.pop_src || 'lihat sumber lampiran')}.</p><div id="kecbox"></div></div>
+      <details class="issue" style="margin-top:10px"><summary><span class="tag">TABEL</span><b>Tabel lengkap kab/kota · klik baris untuk kecamatan</b></summary>
+      <div class="tbwrap"><table class="tb" id="kabtb"><thead><tr><th data-s="nama">Kab/kota</th><th data-s="kepala">Bupati/wali kota</th><th data-s="penduduk">Penduduk</th><th data-s="miskin">Miskin %</th><th data-s="kec">Kec</th><th data-s="desa">Desa</th><th data-s="kel">Kel</th></tr></thead><tbody>${D.kab.map(rowK).join('')}</tbody></table></div></details>
       <div class="grid2" style="margin-top:8px">
         <div class="panel"><div class="ph"><span>▥ POLITIK · DPRD PROVINSI</span><span>${dsum} kursi</span></div>
-          <div class="seats">${D.dprd.map(([n, k, c]) => `<i title="${esc(n)} ${k}" style="width:${(100 * k / dsum).toFixed(2)}%;background:${/^#[0-9a-f]{3,8}$/i.test(c) ? c : 'var(--dim)'}"></i>`).join('')}</div>
-          <div class="bars">${D.dprd.map(([n, k, c]) => `<div class="r"><span>${esc(n)}</span><div><i style="width:${(100 * k / D.dprd[0][1]).toFixed(1)}%;background:${/^#[0-9a-f]{3,8}$/i.test(c) ? c : 'var(--dim)'}"></i></div><span>${k}</span></div>`).join('')}</div></div>
+          <div class="vbox" id="hemi"></div>
+          <div class="plegend" id="pleg">${D.dprd.map(([n, k, c], i) => `<span tabindex="0" data-pi="${i}"><i style="background:${/^#[0-9a-f]{3,8}$/i.test(c) ? c : 'var(--dim)'}"></i>${esc(n)} <b>${k}</b></span>`).join('')}</div></div>
         <div class="panel"><div class="ph"><span>▥ EKONOMI</span><span>PDRB dan pertumbuhan</span></div>
-          <div class="bars">${D.pdrb.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div><i style="width:${(100 * v / pmax).toFixed(1)}%;background:var(--amb)"></i></div><span>${n2(v)}%</span></div>`).join('')}</div>
+          <div class="eco"><div class="vbox" id="pdrbd"></div><div class="plegend col">${D.pdrb.map(([n, v], i) => `<span><i style="background:${PDRBC[i % PDRBC.length]}"></i>${esc(n)} <b>${n2(v)}%</b></span>`).join('')}</div></div>
           <p class="note">${esc(D.pdrb_cap)}</p>
-          <svg class="spark" id="spark" role="img" aria-label="Pertumbuhan ekonomi per triwulan"></svg>
-          <p class="note">${esc(D.tumbuh_cap)}</p></div>
+          <div class="vbox" id="growth"></div>
+          <p class="note">${esc(D.tumbuh_cap.replace(/\s*Garis emas:.*$/, ''))}</p></div>
       </div>
+      <div class="sec">TATA ORGANISASI PEMPROV ${esc(p.nama.toUpperCase())} · klik kotak untuk membuka</div>
+      <div class="panel"><div class="otools"><button type="button" class="seg" data-oz="fit">⤢ PAS</button><button type="button" class="seg" data-oz="in">+</button><button type="button" class="seg" data-oz="out">−</button><button type="button" class="seg" data-oz="all">BUKA SEMUA</button></div><div class="vbox org" id="porg"></div>
+        <p class="note">Pola dari lampiran daerah: sekretariat daerah, kelompok perangkat daerah, dan instansi vertikal di provinsi. Nama dinas berbeda antarprovinsi.</p></div>
       ${D.potensi.length ? `<div class="sec">POTENSI LOKAL</div><div class="hl">${D.potensi.map(([a, b, c, d]) => `<div><b>${esc(a)}</b><p>${esc(c)} <span style="font-family:var(--hud)">${esc(b)}</span><br><span class="warn">${esc(d)}</span></p></div>`).join('')}</div>` : ''}
       <div class="grid2" style="margin-top:8px">
         <div class="panel"><div class="ph"><span>▤ MASYARAKAT DAN ADAT</span><span>etika masuk</span></div>
@@ -333,7 +343,23 @@
       c.innerHTML = `<td colspan="7"><b>${k.keclist.length} kecamatan:</b> ${k.keclist.map(([n, d, l]) => `${esc(n)} <span style="font-family:var(--hud)">(${d}d/${l}k)</span>`).join(' · ')}</td>`;
       tr.after(c);
     });
-    drawSpark($('#spark'), D.tumbuh);
+    // charts
+    const kabRows = (k) => D.kab.filter((x) => x[k] != null).map((x) => ({ kode: x.kode, label: x.nama.replace(/^Kabupaten /, 'Kab. '), grup: p.grup, v: x[k] }));
+    const kabDraw = (k) => { track(VIZ.rank($('#kabchart'), { rows: kabRows(k), name: { penduduk: 'Penduduk', miskin: 'Kemiskinan', kec: 'Kecamatan', desa: 'Desa', kel: 'Kelurahan' }[k], fmt: k === 'miskin' ? (v) => n2(v) + '%' : nf, ref: k === 'miskin' ? p.miskin : null, refLabel: 'PROVINSI', aria: 'Kabupaten dan kota menurut ' + k,
+      onPick: (kode) => { const x = D.kab.find((q) => q.kode === kode); $('#kecbox').innerHTML = `<div class="kec"><b>${esc(x.nama)}</b> · ${esc(x.kepala || '')} · ${x.keclist.length} kecamatan<div>${x.keclist.map(([n, d, l]) => `<span>${esc(n)} <i>${d}d/${l}k</i></span>`).join('')}</div></div>`; } })); };
+    kabDraw('penduduk');
+    $$('[data-km]').forEach((b) => b.addEventListener('click', () => { $$('[data-km]').forEach((x) => x.classList.toggle('on', x === b)); kabDraw(b.dataset.km); }));
+    if (D.dprd.length) track(VIZ.hemicycle($('#hemi'), { parties: D.dprd.map(([n, k, c]) => [n, k, /^#[0-9a-f]{3,8}$/i.test(c) ? c : 'var(--dim)']), legend: $('#pleg') }));
+    if (D.pdrb.length) track(VIZ.donut($('#pdrbd'), { data: D.pdrb.map(([n, v], i) => ({ label: n, v, color: PDRBC[i % PDRBC.length] })), fmt: (v) => n2(v) + '%', center: 'PDRB', totalLabel: D.pdrb.length + ' SEKTOR', max: 220, aria: 'Struktur PDRB' }));
+    if (D.tumbuh.length) { const g = ac('Pertumbuhan ekonomi'); track(VIZ.line($('#growth'), { data: D.tumbuh.map(([a, v, hi, y]) => ({ label: `${a} ${String(y).slice(2)}`, v, hi })), ref: g ? g.nilai : null, refLabel: 'NASIONAL TW III 2026', aria: 'Pertumbuhan ekonomi per triwulan' })); }
+    const porg = { n: 'Gubernur ' + p.nama, s: p.gubernur, t: 'top', c: [
+      { n: 'DPRD provinsi', s: p.ketua_dprd.split(';')[0], t: 'mitra' },
+      { n: 'Sekretariat daerah', s: 'Sekda ' + (p.sekda || ''), t: 'lead', c: D.org.asisten.map(([a, b]) => ({ n: a, s: b, t: 'item' })) },
+      ...D.org.klaster.map(([a, items]) => ({ n: a, s: items.length + ' perangkat', t: 'unit', c: items.map((x) => ({ n: x, t: 'item' })) })),
+      { n: 'Instansi vertikal', s: D.org.vertikal.length + ' instansi', t: 'mitra', c: D.org.vertikal.map((x) => ({ n: x.split(';')[0], s: x.split(';').slice(1).join(';').trim(), t: 'item' })) },
+    ] };
+    const ot = VIZ.orgTree($('#porg'), porg, { height: innerWidth < 700 ? 460 : 560, collapseDepth: 1 });
+    $$('[data-oz]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.oz; if (k === 'fit') ot.fit(); else if (k === 'in') ot.zoom(1.25); else if (k === 'out') ot.zoom(0.8); else ot.expand(true); }));
   };
   function drawSpark(svg, data) {
     if (!svg || !data.length) return;
@@ -351,24 +377,136 @@
   }
 
   // ---------------------------------------------------------------- command chain
-  VIEWS.komando = () => {
-    const chip = (slug, h, label) => { const b = BOOK.get(slug); return b ? `<a class="chip" href="#baca-${slug}${h ? '-h' + h : ''}">${esc(b.kode.toUpperCase())} <b>${h ? 'h' + h : b.halaman + ' hlm'}</b>${label ? ' · ' + esc(label) : ''}</a>` : ''; };
-    const L = [
-      ['PUSAT', ['Presiden, kabinet, DPR', 'Kebijakan nasional dan APBN', chip('buku-8', 9, 'Presiden') + chip('buku-8', 10, 'Kabinet')], ['Mabes TNI', 'Panglima dan komando utama', chip('buku-9', 15)], ['Mabes Polri', 'Kapolri', chip('buku-8', 15, 'TNI, Polri, kejaksaan')]],
-      ['PROVINSI', ['Gubernur, DPRD provinsi', 'Wakil pusat di daerah', chip('buku-7', 9, 'Gubernur') + '<a class="chip" href="#mandala">LAMPIRAN B–G <b>32 provinsi</b></a>'], ['Kodam', 'Komando daerah militer', chip('buku-9', 11)], ['Polda', 'Kepolisian daerah', chip('buku-7', 15, 'Forkopimda')]],
-      ['KAB/KOTA', ['Bupati, wali kota, DPRD', 'Urusan dan uang daerah', chip('buku-6', 9, 'Bupati')], ['Korem, Kodim', 'Komando teritorial', chip('buku-9', 11)], ['Polres', 'Kepolisian resor', chip('buku-6', 16, 'Forkopimda')]],
-      ['KECAMATAN', ['Camat, Forkopimcam', 'Simpul kerja satu titik', chip('buku-5', 9, 'Camat') + chip('lampiran-a', 0)], ['Koramil', 'Komando rayon militer', chip('buku-9', 10)], ['Polsek', 'Kepolisian sektor', chip('buku-5', 14, 'Forkopimcam')]],
-      ['DESA/KEL', ['Kepala desa, lurah, BPD', 'Pintu pertama warga', chip('buku-4', 9, 'Kepala desa')], ['Babinsa', 'Bintara pembina desa', chip('buku-9', 10)], ['Bhabinkamtibmas', 'Polisi di desa', chip('buku-4', 16, 'Petugas di desa')]],
-      ['RT/RW/DUSUN', ['Ketua RT, RW, kepala dusun', 'Lapis warga', chip('buku-3', 8, 'Rukun tetangga')], null, null],
-    ];
-    const cell = (c, col, gap) => !c ? `<div class="c" data-col="${col}" style="opacity:.35">—</div>` : `<div class="c${gap ? ' gap' : ''}" data-col="${col}"><span class="who">${esc(c[0])}</span><span class="what">${esc(c[1])}</span>${gap ? '<span class="nb">BELUM ADA BUKU KHUSUS · RUJUKAN SEMENTARA:</span>' : ''}${c[2]}</div>`;
+  VIEWS.komando = async (arg) => {
+    const S = await struktur();
+    const tab = arg === 'organisasi' ? 'org' : 'rantai';
+    const bk = (h) => { const b = BOOK.get(h[0]); return b ? `<a class="chip" href="#baca-${h[0]}${h[1] ? '-h' + h[1] : ''}">${esc(b.kode.toUpperCase())} <b>h${h[1]}</b> · BACA</a>` : ''; };
     view.innerHTML = `<section class="wrap">
-      <div class="eyebrow">// RANTAI KOMANDO PARALEL</div><h1 class="t">Buku mana untuk lapis mana</h1>
-      <p class="sub">Pemerintahan sipil, TNI, dan Polri bertemu di setiap lapis. Klik chip untuk membuka buku tepat di halamannya. Kolom Polri ditandai merah: belum ada buku khusus, jadi rujukannya diambil dari buku pemerintahan.</p>
-      <div class="chain"><div class="h"></div><div class="h">PEMERINTAHAN</div><div class="h">TNI</div><div class="h">POLRI</div>
-      ${L.map(([lv, a, b, c]) => `<div class="lv">${lv}</div>${cell(a, 'PEMERINTAHAN')}${cell(b, 'TNI')}${cell(c, 'POLRI', !!c)}`).join('')}
-      <div class="lv" style="background:var(--amb);color:var(--bg);border-color:var(--amb)">DASAR</div><div class="c base"><span class="who">Mandat misi dan peta pemerintahan</span><span class="what">Baca lebih dulu sebelum buku lapis</span><div class="btns">${chip('buku-1', 0)}${chip('buku-2', 6, 'Sembilan lapis')}</div></div></div>
+      <div class="eyebrow">// KOMANDO</div><h1 class="t">${tab === 'org' ? 'Tata organisasi' : 'Rantai komando paralel'}</h1>
+      <div class="tabs" role="tablist"><a class="seg${tab === 'rantai' ? ' on' : ''}" href="#komando" role="tab" aria-selected="${tab === 'rantai'}">⧉ RANTAI KOMANDO</a><a class="seg${tab === 'org' ? ' on' : ''}" href="#komando-organisasi" role="tab" aria-selected="${tab === 'org'}">▦ TATA ORGANISASI</a></div>
+      <div id="kbody"></div></section>`;
+    const body = $('#kbody');
+    if (tab === 'rantai') {
+      body.innerHTML = `<p class="sub">Enam tangga sejajar dari pusat sampai desa. Garis tegak adalah garis komando; kotak putus-putus adalah forum tempat mereka bertemu. Arahkan kursor untuk menyorot, klik untuk rincian.</p>
+        <div class="mapbar" role="group" aria-label="Pilih jalur">${S.cols.map(([k, l]) => `<button type="button" class="seg${UI.cols.includes(k) ? ' on' : ''}" data-col="${k}" style="--c:${VIZ.COLC[k]}">${esc(l)}</button>`).join('')}</div>
+        <div class="kgrid"><div class="panel"><p class="scrollhint">⇆ geser diagram ke samping bila jalur dipilih lebih dari tiga</p><div class="scroll"><div class="vbox chainbox" id="chain"></div></div></div>
+        <aside class="panel kdet" id="kdet"><div class="ph"><span>▤ RINCIAN</span><span>klik kotak atau forum</span></div><p class="note">Pilih satu kotak di diagram untuk melihat pemimpinnya, forumnya, dan halaman buku yang membahasnya.</p></aside></div>`;
+      const det = $('#kdet');
+      const showNode = (n) => {
+        const col = S.cols.find((c) => c[0] === n[1]), lv = S.levels.find((l) => l[0] === n[2]);
+        const fs = S.forums.filter((f) => f[3].includes(n[0]));
+        const same = S.nodes.filter((m) => m[2] === n[2] && m[0] !== n[0]);
+        det.innerHTML = `<div class="ph"><span style="color:${VIZ.COLC[n[1]]}">▤ ${esc(col[1])} · ${esc(lv[1])}</span><span></span></div>
+          <h2 class="t" style="font-size:26px">${esc(n[3])}</h2><p><b>Pimpinan:</b> ${esc(n[4])}</p><p>${esc(n[5])}</p>
+          ${fs.length ? `<div class="sec">FORUM</div>${fs.map((f) => `<p><b>${esc(f[2])}</b>: ${esc(f[4])}</p>`).join('')}` : ''}
+          <div class="sec">SEJAJAR DI LAPIS INI</div><div class="btns">${same.map((m) => `<button type="button" class="chip" data-jump="${m[0]}" style="border-color:${VIZ.COLC[m[1]]}">${esc(m[3])}</button>`).join('')}</div>
+          <div class="sec">SUMBER</div><div class="btns">${bk(n[6])}</div>`;
+        $$('[data-jump]', det).forEach((x) => x.addEventListener('click', () => { const m = S.nodes.find((q) => q[0] === x.dataset.jump); if (!UI.cols.includes(m[1])) { UI.cols.push(m[1]); ch.setCols(UI.cols); $$('[data-col]').forEach((b) => b.classList.toggle('on', UI.cols.includes(b.dataset.col))); } ch.select(m[0]); showNode(m); }));
+      };
+      const showForum = (f) => {
+        det.innerHTML = `<div class="ph"><span>◆ FORUM · ${esc(S.levels.find((l) => l[0] === f[1])[1])}</span><span></span></div><h2 class="t" style="font-size:26px">${esc(f[2])}</h2><p>${esc(f[4])}</p>
+          <div class="sec">ANGGOTA</div><div class="btns">${f[3].map((id) => S.nodes.find((n) => n[0] === id)).filter(Boolean).map((m) => `<button type="button" class="chip" data-jump="${m[0]}" style="border-color:${VIZ.COLC[m[1]]}">${esc(m[4])}</button>`).join('')}</div>
+          <div class="sec">SUMBER</div><div class="btns">${bk(f[5])}</div>`;
+        $$('[data-jump]', det).forEach((x) => x.addEventListener('click', () => { const m = S.nodes.find((q) => q[0] === x.dataset.jump); ch.select(m[0]); showNode(m); }));
+      };
+      const ch = VIZ.chain($('#chain'), S, { cols: UI.cols, onNode: showNode, onForum: showForum });
+      track(ch);
+      $$('[data-col]').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.col;
+        UI.cols = UI.cols.includes(k) ? UI.cols.filter((x) => x !== k) : [...UI.cols, k];
+        if (!UI.cols.length) UI.cols = [k];
+        UI.cols = S.cols.map((c) => c[0]).filter((c) => UI.cols.includes(c));
+        $$('[data-col]').forEach((x) => x.classList.toggle('on', UI.cols.includes(x.dataset.col)));
+        ch.setCols(UI.cols);
+      }));
+    } else {
+      const O = S.org;
+      body.innerHTML = `<p class="sub">Bagan organisasi dari buku seri. Klik kotak untuk membuka atau menutup cabangnya; geser dan cubit untuk memperbesar.</p>
+        <div class="mapbar" role="group" aria-label="Pilih bagan">${O.map((o) => `<button type="button" class="seg${UI.org === o.id ? ' on' : ''}" data-org="${o.id}">${esc(o.judul.toUpperCase())}</button>`).join('')}</div>
+        <div class="kgrid"><div class="panel"><div class="ph"><span id="ojud"></span><span id="osrc"></span></div>
+          <div class="otools"><button type="button" class="seg" data-oz="fit">⤢ PAS</button><button type="button" class="seg" data-oz="in">+</button><button type="button" class="seg" data-oz="out">−</button><button type="button" class="seg" data-oz="all">BUKA SEMUA</button><button type="button" class="seg" data-oz="list">☰ DAFTAR</button></div>
+          <div class="vbox org" id="otree"></div><div id="olist" hidden></div></div>
+        <aside class="panel kdet" id="odet"><div class="ph"><span>▤ RINCIAN</span><span></span></div><p class="note">Klik satu kotak untuk melihat keterangannya.</p></aside></div>`;
+      let ot = null;
+      const draw = () => {
+        const o = O.find((x) => x.id === UI.org) || O[0];
+        $('#ojud').textContent = '▦ ' + o.judul.toUpperCase() + ' · ' + o.sub;
+        $('#osrc').innerHTML = bk(o.src);
+        $('#olist').innerHTML = VIZ.orgList(o.root);
+        ot = VIZ.orgTree($('#otree'), o.root, { height: innerWidth < 700 ? 440 : 560, onNode: (d) => {
+          $('#odet').innerHTML = `<div class="ph"><span>▤ ${esc(o.judul.toUpperCase())}</span><span></span></div><h2 class="t" style="font-size:24px">${esc(d.n)}</h2>${d.s ? `<p>${esc(d.s)}</p>` : ''}${d.c ? `<div class="sec">MEMBAWAHI</div><ul>${d.c.map((x) => `<li>${esc(x.n)}${x.s ? ` <span class="note">· ${esc(x.s)}</span>` : ''}</li>`).join('')}</ul>` : ''}<div class="sec">SUMBER</div><div class="btns">${bk(d.h || o.src)}</div>`;
+        } });
+      };
+      draw();
+      $$('[data-org]').forEach((b) => b.addEventListener('click', () => { UI.org = b.dataset.org; $$('[data-org]').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+      $$('[data-oz]').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.oz;
+        if (k === 'list') { const l = $('#olist'), t = $('#otree'); const show = l.hidden; l.hidden = !show; t.hidden = show; b.textContent = show ? '▦ BAGAN' : '☰ DAFTAR'; if (!show) ot.fit(); return; }
+        if (k === 'fit') ot.fit(); else if (k === 'in') ot.zoom(1.25); else if (k === 'out') ot.zoom(0.8); else ot.expand(true);
+      }));
+    }
+  };
+
+  // ---------------------------------------------------------------- data analytics
+  const METRICS = {
+    tim_inti: ['Tim Inti', nf], tim_daerah: ['Tim Daerah', nf], miskin: ['Kemiskinan %', (v) => n2(v) + '%'], pengangguran: ['Pengangguran %', (v) => n2(v) + '%'],
+    tumbuh: ['Pertumbuhan %', (v) => n2(v) + '%'], kab_kota: ['Kab/kota', nf], kecamatan: ['Kecamatan', nf], desa: ['Desa', nf], kelurahan: ['Kelurahan', nf],
+  };
+  const NATREF = { miskin: 'Kemiskinan', pengangguran: 'Pengangguran terbuka', tumbuh: 'Pertumbuhan ekonomi' };
+  VIEWS.data = () => {
+    const T = totals();
+    const goP = (k) => { location.hash = 'mandala-' + k; };
+    const sel = (id, cur, keys) => `<select class="sel" id="${id}" aria-label="Pilih ukuran">${keys.map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(METRICS[k][0])}</option>`).join('')}</select>`;
+    view.innerHTML = `<section class="wrap">
+      <div class="eyebrow">// DATA · ANALITIK WILAYAH</div><h1 class="t">Data 32 provinsi</h1>
+      <div class="kpis">${[['PROVINSI', T.provinsi], ['TIM INTI AKTIF', T.ti], ['TIM DAERAH', T.td], ['KECAMATAN', CAT.prov.reduce((a, p) => a + p.kecamatan, 0)], ['DESA + KEL.', CAT.prov.reduce((a, p) => a + p.desa + p.kelurahan, 0)]].map(([l, v], i) => `<div class="kpi${i === 1 ? ' a' : ''}"><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="panel" id="peringkat"><div class="ph"><span>▥ PERINGKAT PROVINSI</span><span>klik batang untuk dosir</span></div>
+        <div class="mapbar" role="group" aria-label="Ukuran peringkat">${Object.keys(METRICS).map((k) => `<button type="button" class="seg${UI.metric === k ? ' on' : ''}" data-m="${k}">${esc(METRICS[k][0].toUpperCase())}</button>`).join('')}</div>
+        <div class="vbox" id="rank"></div><p class="note" id="rnote"></p></div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="panel"><div class="ph"><span>◈ MATRIKS INDIKATOR</span><span>ukuran titik = Tim Inti</span></div>
+          <div class="axsel"><label>Sumbu X ${sel('sx', UI.sx, Object.keys(METRICS))}</label><label>Sumbu Y ${sel('sy', UI.sy, Object.keys(METRICS))}</label></div>
+          <div class="vbox" id="scat"></div></div>
+        <div class="panel"><div class="ph"><span>◔ KOMPOSISI PER SEKTOR</span><span>arahkan ke irisan</span></div>
+          <div class="mapbar" role="group" aria-label="Ukuran komposisi">${['tim_inti', 'tim_daerah', 'kecamatan', 'desa'].map((k) => `<button type="button" class="seg${UI.comp === k ? ' on' : ''}" data-c="${k}">${esc(METRICS[k][0].toUpperCase())}</button>`).join('')}</div>
+          <div class="eco"><div class="vbox" id="comp"></div><div class="plegend col" id="compleg"></div></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><div class="ph"><span>▦ BEBAN WILAYAH KERJA</span><span>luas kotak = jumlah wilayah</span></div>
+        <div class="mapbar" role="group" aria-label="Ukuran treemap"><button type="button" class="seg${UI.tm === 'desa' ? ' on' : ''}" data-t="desa">DESA + KELURAHAN</button><button type="button" class="seg${UI.tm === 'kecamatan' ? ' on' : ''}" data-t="kecamatan">KECAMATAN</button></div>
+        <div class="vbox" id="tree"></div></div>
+      <p class="note">Sumber: lampiran daerah B–G (usulan sebaran tim, data wilayah Kepmendagri, indikator BPS Maret–Agustus 2026). Provinsi cadangan ditampilkan pudar.</p>
     </section>`;
+    const sekLabel = (p) => `${p.lampiran} ${p.singkat}`;
+    const drawRank = () => {
+      const [name, fmt] = METRICS[UI.metric];
+      const nat = NATREF[UI.metric] && CAT.acuan.find((a) => a.indikator === NATREF[UI.metric]);
+      track(VIZ.rank($('#rank'), { rows: CAT.prov.map((p) => ({ kode: p.kode, label: sekLabel(p), grup: p.grup, v: p[UI.metric], cad: p.status !== 'Aktif' })), name, fmt, ref: nat ? nat.nilai : null, refLabel: 'NASIONAL', onPick: goP,
+        extra: (r) => { const p = PROV.get(r.kode); return `${esc(p.nama)} · sektor ${p.grup}`; }, aria: 'Peringkat provinsi menurut ' + name }));
+      $('#rnote').textContent = nat ? `Garis putus-putus: nasional ${n2(nat.nilai)}% (${nat.periode}).` : '';
+    };
+    const drawScat = () => {
+      const [xl, xf] = METRICS[UI.sx], [yl, yf] = METRICS[UI.sy];
+      const xr = NATREF[UI.sx] && CAT.acuan.find((a) => a.indikator === NATREF[UI.sx]), yr = NATREF[UI.sy] && CAT.acuan.find((a) => a.indikator === NATREF[UI.sy]);
+      track(VIZ.scatter($('#scat'), { rows: CAT.prov.map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, grup: p.grup, x: p[UI.sx], y: p[UI.sy], r: p.tim_inti })), xLab: xl, yLab: yl, xFmt: xf, yFmt: yf, rLab: 'Tim Inti', xTick: (v) => nf(v) + (NATREF[UI.sx] ? '%' : ''), yTick: (v) => nf(v) + (NATREF[UI.sy] ? '%' : ''),
+        xRef: xr ? xr.nilai : null, yRef: yr ? yr.nilai : null, onPick: goP }));
+    };
+    const drawComp = () => {
+      const data = Object.entries(SEKTOR).map(([g, n]) => ({ label: `${g} ${n}`, v: CAT.prov.filter((p) => p.grup === g && (UI.comp.startsWith('tim') ? p.status === 'Aktif' : true)).reduce((a, p) => a + p[UI.comp], 0), color: wcol(g), g }));
+      track(VIZ.donut($('#comp'), { data, totalLabel: METRICS[UI.comp][0].toUpperCase(), max: 260, onPick: (d) => { UI.sektor = d.g; location.hash = 'mandala'; } }));
+      $('#compleg').innerHTML = data.map((d) => `<span><i style="background:${d.color}"></i>${esc(d.label)} <b>${nf(d.v)}</b></span>`).join('');
+    };
+    const drawTree = () => {
+      const k = UI.tm;
+      track(VIZ.treemap($('#tree'), { name: k === 'desa' ? 'Desa + kelurahan' : 'Kecamatan', onPick: goP,
+        groups: Object.entries(SEKTOR).map(([g, n]) => ({ name: n, grup: g, items: CAT.prov.filter((p) => p.grup === g).map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, v: k === 'desa' ? p.desa + p.kelurahan : p.kecamatan, tim: p.tim_inti })) })),
+        extra: (d) => `Tim Inti ${d.tim}` }));
+    };
+    drawRank(); drawScat(); drawComp(); drawTree();
+    $$('[data-m]').forEach((b) => b.addEventListener('click', () => { UI.metric = b.dataset.m; $$('[data-m]').forEach((x) => x.classList.toggle('on', x === b)); drawRank(); }));
+    $$('[data-c]').forEach((b) => b.addEventListener('click', () => { UI.comp = b.dataset.c; $$('[data-c]').forEach((x) => x.classList.toggle('on', x === b)); drawComp(); }));
+    $$('[data-t]').forEach((b) => b.addEventListener('click', () => { UI.tm = b.dataset.t; $$('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); drawTree(); }));
+    $('#sx').addEventListener('change', (e) => { UI.sx = e.target.value; drawScat(); });
+    $('#sy').addEventListener('change', (e) => { UI.sy = e.target.value; drawScat(); });
   };
 
   // ---------------------------------------------------------------- intel search
@@ -538,8 +676,9 @@
     hideTip();
     const h = decodeURIComponent(location.hash.slice(1)) || 'puskodal';
     let name = h, arg = '';
-    const m = h.match(/^(baca|mandala)-(.+)$/);
+    const m = h.match(/^(baca|mandala|komando)-(.+)$/);
     if (m) { name = m[1]; arg = m[2]; }
+    OBS.forEach((o) => { try { (o.disconnect || o.stop).call(o); } catch (e) {} }); OBS = [];
     if (name !== 'baca') { if (RD && RD.io) RD.io.disconnect(); RD = null; clearHits(); }
     document.body.classList.toggle('reading', name === 'baca');
     const fn = VIEWS[name] || VIEWS.puskodal;
