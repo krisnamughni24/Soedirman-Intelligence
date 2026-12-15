@@ -1,0 +1,17 @@
+{
+  "name": "Soedirman Intelligence",
+  "short_name": "Soedirman",
+  "description": "Pusat komando pustaka Satgas TPP: doktrin, peta mandala, dosir 32 provinsi, dan pembaca 42 buku pembekalan.",
+  "start_url": "./#puskodal",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050805",
+  "theme_color": "#050805",
+  "lang": "id",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

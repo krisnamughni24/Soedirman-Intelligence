@@ -30,6 +30,8 @@ books/*.html        the 42 books as HTML fragments (pages as printed)
 data/catalog.json   books, tables of contents, provinces, map outlines
 data/search.json    text of every page for full-text search
 data/dosir/*.json   one dossier per province
+assets/icons/       site icon (SVG + PNG sizes), maskable app icon, social preview image
+site.webmanifest    install-to-home-screen metadata
 ```
 
 It is a static site: serve the folder with any static host (GitHub Pages, Vercel, Netlify) or locally with `python3 -m http.server`. Opening `index.html` straight from disk will not work, because the pages load their data with `fetch`.
