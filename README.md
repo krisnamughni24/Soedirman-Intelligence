@@ -1,0 +1,39 @@
+# Soedirman Intelligence
+
+War-room style web edition of the **Seri Pembekalan Satgas TPP** (Tim Penatar Pemerintah untuk Transformasi Bangsa), compiled by Risdikti - Pendidikan, Senat P3MD.
+
+The site holds all 42 books of the series (Buku 1–9, Lampiran A and the 32 provincial Lampiran B–G, v1.1 wiki edition, data as of 15 December 2026) and turns them into an interactive console.
+
+## Menus
+
+| Menu | What it does |
+| --- | --- |
+| **PUSKODAL** | Home: situation map of 32 provinces with unit markers, key totals, order of battle per sector, the doctrine books and the latest updates (SITREP). |
+| **DOKTRIN** | Core books (Buku 1–9, Lampiran A) with their tables of contents; every section opens the reader at its page. |
+| **MANDALA** | Theatre map and province list. Each province opens an intelligence dossier: leaders and Forkopimda, indicators against the national figures, strategic issues with 4W cards, every regency/city with its head, population, poverty and sub-districts, DPRD seats, GRDP and growth, local potential, society and customs, languages, field risks, service routes, findings-to-action matrix, timeline and sources. |
+| **KOMANDO** | Parallel chain of command (government, TNI, Polri) from the centre to the neighbourhood, linking each level to the exact book page; the Polri column marks the gap in the series. |
+| **INTEL** | Full-text search across every page of the 42 books, ranked, opening the reader at the matching page. |
+
+The **reader** shows the book pages exactly as printed (page mode, for wide screens) or reflowed for phones (reading mode), with a table of contents, in-book search with highlights, zoom and a link to the PDF on Drive.
+
+Night (radar) and day (field manual) themes follow the device setting and can be switched with the button in the header.
+
+## Structure
+
+```
+index.html          shell
+assets/app.css      war-room styles
+assets/app.js       router, views, map and reader (plain JS, no build step)
+assets/book/        book stylesheet, rewritten to work inside a shadow root
+assets/fonts/       Saira Stencil One, Share Tech Mono, Saira Condensed, plus the book fonts
+books/*.html        the 42 books as HTML fragments (pages as printed)
+data/catalog.json   books, tables of contents, provinces, map outlines
+data/search.json    text of every page for full-text search
+data/dosir/*.json   one dossier per province
+```
+
+It is a static site: serve the folder with any static host (GitHub Pages, Vercel, Netlify) or locally with `python3 -m http.server`. Opening `index.html` straight from disk will not work, because the pages load their data with `fetch`.
+
+## Sources
+
+Content is generated from the same sources as the PDFs in the series Drive folder. Names of officials and figures can change; check the official sources listed in each book before using them in letters or formal events.

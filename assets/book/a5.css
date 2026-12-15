@@ -1,0 +1,158 @@
+/* A5 pocket-guide overrides on top of the Risdikti booklet stylesheet */
+.bk{font-size:8.4pt;line-height:1.45}
+.page{width:148mm;height:210mm}
+.hdr{left:11mm;right:11mm;height:14mm}
+.hdr img{height:3.6mm}
+.hdr .brand{font-size:5.6pt;letter-spacing:.22em}
+.hdr .code{font-size:5.4pt}
+.hdr .r{font-size:5.6pt}
+.ftr{left:11mm;right:11mm;height:12mm;font-size:5.8pt}
+.ftr .sig{font-size:7pt}
+.ftr .pg{font-size:6.6pt}
+.body{top:14mm;bottom:12mm;left:11mm;right:11mm}
+.tab{top:22mm;width:5mm;height:16mm;border-radius:1.4mm 0 0 1.4mm}
+.tab span{font-size:8.4pt}
+.opener{gap:2.6mm}
+.opener .num{font-size:24pt}
+.opener h1{font-size:15pt}
+.opener .sub{font-size:7.4pt;margin-top:.6mm}
+.rule{height:1mm;margin:2mm 0 3mm}
+h2{font-size:9.4pt;margin:3mm 0 1.2mm}
+h3{font-size:6.6pt;margin:3mm 0 1.4mm;letter-spacing:.14em}
+p{margin:0 0 1.6mm}
+.lead{font-size:8.8pt;margin-bottom:2.6mm}
+.note{font-size:7pt}
+.cap{font-size:6pt;margin:1.1mm 0 2.6mm}
+.stat{padding:2mm 2.4mm 2.2mm;border-top-width:.9mm}
+.stat .fig{font-size:16pt}
+.stat .fig small{font-size:9pt}
+.stat .t{font-size:6.8pt}
+.card{padding:2.2mm 2.6mm}
+.card .ct{font-size:8.4pt}
+.card .cl{font-size:6pt}
+.card p,.card li{font-size:7.4pt}
+ul.sq li{font-size:7.6pt;padding-left:3mm;margin-bottom:.8mm}
+ul.sq li:before{top:1.4mm;width:1.3mm;height:1.3mm}
+ol.num li{font-size:7.8pt;padding-left:6mm;margin-bottom:1.3mm;min-height:4.4mm}
+ol.num li:before{width:4.4mm;height:4.4mm;font-size:6.6pt}
+table.t{font-size:7.2pt}
+table.t th{font-size:6pt;padding:1.4mm 1.8mm}
+table.t td{padding:1.2mm 1.8mm}
+table.t.sm{font-size:6.9pt}
+table.t.sm td{padding:.9mm 1.6mm}
+table.t.sm th{padding:1.1mm 1.6mm}
+.co{font-size:7.4pt;padding:2mm 2.6mm;gap:2mm;margin:2mm 0}
+.co .gl{flex:0 0 4.2mm;height:4.2mm;font-size:7.6pt}
+.tk{padding:2.4mm 2.8mm}
+.tk .h{font-size:6.6pt;margin-bottom:1.2mm}
+.factbox{padding:2.4mm 3mm}
+.factbox .fg{font-size:15pt}
+.factbox p{font-size:7.2pt}
+.factbox .eb{font-size:6pt}
+.chev .c{padding:1.8mm 1.4mm 1.8mm 4.4mm}
+.chev .c .k{font-size:5.4pt}
+.chev .c .v{font-size:7pt}
+.chev .c .d{font-size:6pt}
+.pill{font-size:5.6pt;padding:.4mm 1.6mm}
+.quote{font-size:10.5pt}
+.ico{width:6.6mm;height:6.6mm;flex:0 0 6.6mm}
+.ico svg{width:3.8mm;height:3.8mm}
+.g2{gap:2.6mm}.g3{gap:2.2mm}
+.toc-row{padding:1mm 0;gap:2.6mm}
+.toc-row .n{font-size:11pt;width:7mm}
+.toc-row .tt{font-size:8pt}
+.toc-row .ds{font-size:6.6pt}
+.toc-row .pp{font-size:6.6pt}
+
+/* checklists and fill-in forms */
+ul.chk{list-style:none;margin:0;padding:0}
+ul.chk li{position:relative;padding-left:5mm;margin:0 0 1.2mm;font-size:7.8pt;line-height:1.4}
+ul.chk li:before{content:"";position:absolute;left:0;top:.5mm;width:3mm;height:3mm;border:.35mm solid var(--navy-700);border-radius:.6mm;background:#fff}
+table.form{width:100%;border-collapse:collapse;font-size:7.2pt}
+table.form td,table.form th{border:1px solid var(--line);padding:1.1mm 1.6mm;vertical-align:top;text-align:left}
+table.form th{background:var(--navy-900);color:#fff;font-family:"Archivo";font-weight:700;font-size:5.8pt;letter-spacing:.08em;text-transform:uppercase}
+table.form td.k{background:var(--paper-zebra);color:var(--navy-900);font-weight:600;width:34%}
+table.form td.blank{height:6.2mm}
+table.form tr.tall td.blank{height:11mm}
+table.form tr.grp td{background:var(--kpi-group);font-family:"Archivo";font-weight:700;font-size:5.8pt;letter-spacing:.12em;text-transform:uppercase;color:var(--navy-900);padding:.8mm 1.6mm}
+.lembar{display:flex;align-items:center;gap:2mm;margin-bottom:2mm}
+.lembar .lt{font-family:"Archivo";font-weight:800;font-size:6.4pt;letter-spacing:.2em;color:#fff;background:var(--maroon);padding:.8mm 2.2mm;border-radius:.8mm}
+.lembar .ln{font-family:"Mono";font-size:6.2pt;color:var(--muted)}
+.fl{border-bottom:1px dashed var(--line-dotted);height:6mm}
+.phase{display:inline-block;font-family:"Archivo";font-weight:800;font-size:5.8pt;letter-spacing:.12em;color:#fff;padding:.5mm 1.8mm;border-radius:.6mm}
+
+/* timeline rows */
+.tl{position:relative;padding-left:0}
+.tl .r{display:grid;grid-template-columns:15mm 3.4mm 1fr;gap:2mm;align-items:start;margin-bottom:1.5mm}
+.tl .d{font-family:"Archivo";font-weight:800;font-size:7.6pt;color:var(--navy-900);text-align:right;padding-top:.4mm}
+.tl .m{width:3.4mm;height:3.4mm;border-radius:50%;margin-top:.8mm;position:relative}
+.tl .t b{font-size:8pt;color:var(--navy-900)}
+.tl .t{font-size:7.4pt;line-height:1.4}
+
+/* cover A5 */
+.cover .in{left:12mm;right:12mm}
+.cover .logos{top:34mm;gap:5mm}
+.cover .logos img.crest{height:25mm}
+.cover .tile{width:22mm;height:22mm;border-radius:4.2mm}
+.cover .dtag{top:68mm;font-size:6pt;padding:1.2mm 2.8mm}
+.cover .eyebrow{top:79mm;font-size:6.4pt}
+.cover h1{top:85mm;font-size:27pt}
+.cover .subt{top:118mm;width:118mm;font-size:8.4pt}
+.cover .chips{top:138mm;flex-wrap:wrap;gap:1.4mm;right:0}
+.cover .chips span{font-size:5.6pt;padding:.8mm 2.4mm}
+.cover .meta{top:156mm;grid-template-columns:1fr 1fr;gap:2.6mm 4mm;padding-top:2.6mm}
+.cover .meta .k{font-size:5.4pt}
+.cover .meta .v{font-size:6.8pt}
+.cover .sigline{top:194mm}
+.cover .sigline span{font-size:9.5pt}
+.cover .sigline i{width:18mm}
+
+/* readability pass: larger type for pocket reading */
+.bk{font-size:9pt}
+.lead{font-size:9.4pt;line-height:1.5}
+p{font-size:8.6pt}
+.small{font-size:8pt}
+.xs{font-size:7.4pt}
+h3{font-size:7pt;margin:3.6mm 0 1.8mm}
+table.t{font-size:8pt}
+table.t.sm{font-size:7.8pt}
+table.t.sm td{padding:1.3mm 1.8mm}
+table.t th,table.t.sm th{font-size:6.2pt}
+ul.chk li{font-size:8.6pt;margin-bottom:1.8mm;padding-left:5.6mm}
+ul.chk li:before{width:3.4mm;height:3.4mm}
+ul.sq li{font-size:8.2pt;margin-bottom:1.2mm}
+ol.num li{font-size:8.5pt;margin-bottom:1.9mm;padding-left:6.6mm;min-height:4.8mm}
+ol.num li:before{width:4.8mm;height:4.8mm;font-size:7pt}
+.co{font-size:8pt;padding:2.4mm 3mm}
+.card p,.card li{font-size:8pt}
+.card .ct{font-size:9pt}
+.card .cl{font-size:6.4pt}
+.tk .h{font-size:7pt}
+.stat .fig{font-size:18pt}
+.stat .t{font-size:7.2pt}
+.cap{font-size:6.3pt}
+.tl .r{grid-template-columns:16mm 3.6mm 1fr;margin-bottom:2.6mm}
+.tl .d{font-size:8.4pt}
+.tl .t{font-size:8.2pt;line-height:1.45}
+.tl .t b{font-size:8.6pt}
+.phase{font-size:6.2pt}
+table.form{font-size:7.8pt}
+table.form td,table.form th{padding:1.4mm 1.8mm}
+table.form th{font-size:6.2pt}
+table.form td.blank{height:8mm}
+table.form tr.tall td.blank{height:15mm}
+.factbox .fg{font-size:17pt}
+.factbox p{font-size:7.6pt}
+.chev .c .v{font-size:7.8pt}
+.chev .c .d{font-size:6.6pt}
+.chev .c .k{font-size:6pt}
+.toc-row{padding:1.5mm 0}
+.toc-row .tt{font-size:8.8pt}
+.toc-row .pp{font-size:7.2pt}
+.lembar .ln{font-size:6.6pt}
+table.form.compact td.blank{height:7.4mm}
+table.form.compact tr.tall td.blank{height:12.5mm}
+table.form.compact td{padding:1.1mm 1.8mm}
+table.t.xsm{font-size:7.4pt}
+table.form.compact td.k{width:46%;font-size:7.5pt}
+.toc-row .pp{white-space:nowrap}
