@@ -391,3 +391,49 @@ a.seg{text-decoration:none;display:inline-flex;align-items:center}
 
 .scrollhint{display:none;font:13px var(--hud);color:var(--dim);margin:0 0 6px}
 @media (max-width:560px){.scrollhint{display:block}}
+
+/* pantau: government dashboards */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.dcard{border:1px solid var(--line2);background:var(--panel2);padding:12px;display:flex;flex-direction:column;gap:7px;transition:opacity .2s}
+.dcard.pri{border-color:var(--amb);box-shadow:inset 3px 0 0 var(--amb)}
+.dcard.dim{opacity:.6}
+.dcard .dh{display:flex;gap:6px;flex-wrap:wrap}
+.dcard .tag{color:var(--cy)}
+.dcard .tag.warn{color:var(--amb)}
+.dcard h3{font:600 19px/1.2 var(--body);margin:0;color:var(--ink)}
+.dcard p{margin:0;color:var(--mut);font-size:15px;line-height:1.4}
+.dcard .why{color:var(--amb);font:14px/1.4 var(--hud)}
+.dcard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;font-size:14px;line-height:1.35}
+.dcard dt{font:13px var(--hud);color:var(--dim);padding-top:1px}
+.dcard dd{margin:0;color:var(--ink)}
+.dcard .btn{margin-top:auto;justify-content:space-between}
+.dcard .btn small{font-size:12px;letter-spacing:0;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border:1px dashed var(--line2);padding:8px}
+.snap b{display:block;font:20px/1 var(--stencil);color:var(--ink)}
+.snap span{font:12px var(--hud);color:var(--mut)}
+.snap small{grid-column:1/-1;font:12px var(--hud);color:var(--dim)}
+.cph{font:13px var(--hud);letter-spacing:.12em;color:var(--amb);margin:10px 0 2px}
+.cph:first-child{margin-top:0}
+.cek{list-style:none;margin:0;padding:0}
+.cek label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dotted var(--line2);cursor:pointer;min-height:44px}
+.cek input{width:20px;height:20px;accent-color:var(--g);margin:2px 0 0;flex:none}
+.cek li.done span{color:var(--dim);text-decoration:line-through}
+.lnk{color:var(--cy);text-decoration:none;border-bottom:1px dotted var(--cy)}
+.lnk:hover{color:var(--amb);border-color:var(--amb)}
+.plist2{list-style:none;margin:0;padding:0}
+.plist2 li{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px dotted var(--line2)}
+.plist2 li b{color:var(--ink)}
+.plist2 li .tag{color:var(--cy);margin-left:4px}
+.plist2 li p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.plist2 .pw{font:13px var(--hud);color:var(--amb)}
+@media (max-width:700px){.plist2 li{grid-template-columns:minmax(0,1fr) auto}.plist2 .pw{grid-column:1;grid-row:2}.plist2 li .btn{grid-row:1/3;grid-column:2}}
+.pmx{border-collapse:collapse;width:100%;min-width:760px;font:13px var(--hud)}
+.pmx th{color:var(--mut);font-weight:400;text-align:center;padding:6px 4px;border-bottom:1px solid var(--line2);line-height:1.2;vertical-align:bottom}
+.pmx th:first-child,.pmx td:first-child{text-align:left;white-space:nowrap}
+.pmx td{text-align:center;padding:6px 4px;border-bottom:1px solid var(--line);color:var(--ink)}
+.pmx tr[data-pc]{cursor:pointer}
+.pmx tr[data-pc]:hover td,.pmx tr[data-pc]:focus-visible td{background:color-mix(in srgb,var(--g) 9%,transparent)}
+.pmx tr.on td{background:color-mix(in srgb,var(--amb) 16%,transparent)}
+.pmx .pl{color:var(--amb);margin-right:4px}
+.pd{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--amb)}
+.pd.o{background:transparent;border:1.5px solid var(--mut)}

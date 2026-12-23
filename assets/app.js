@@ -15,12 +15,16 @@
   const tip = $('#tip');
   let CAT = null, PROV = new Map(), BOOK = new Map(), SEARCH = null;
   const DOS = new Map();
-  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1, metric: 'tim_inti', sx: 'miskin', sy: 'tumbuh', comp: 'tim_inti', tm: 'desa', org: 'satgas', cols: ['sipil', 'tni', 'polri'] };
+  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1, metric: 'tim_inti', sx: 'miskin', sy: 'tumbuh', comp: 'tim_inti', tm: 'desa', org: 'satgas', cols: ['sipil', 'tni', 'polri'], pprov: '', pk: 'all' };
   const PDRBC = ['var(--amb)', 'var(--g)', 'var(--cy)', 'var(--wE)', 'var(--wF)', 'var(--wG)', 'var(--dim)'];
   let OBS = [];
   const track = (o) => { if (o) OBS.push(o); return o; };
   let STRUK = null;
   const struktur = async () => STRUK || (STRUK = await (await fetch('data/struktur.json')).json());
+  let PAN = null;
+  const pantau = async () => PAN || (PAN = await (await fetch('data/pantau.json')).json());
+  const domain = (u) => String(u).replace(/^https?:\/\//, '').split('/')[0];
+  const ext = (u, label, cls = 'btn') => `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${label}</a>`;
 
   // ---------------------------------------------------------------- clock and theme
   const clock = $('#clock');
@@ -185,7 +189,7 @@
       return { g, n: ps.length, ti: act.reduce((a, p) => a + p.tim_inti, 0), td: act.reduce((a, p) => a + p.tim_daerah, 0) };
     });
     const maxTi = Math.max(...sek.map((s) => s.ti));
-    const core = CAT.books.filter((b) => b.grup === 'Inti' || b.grup === 'A');
+    const core = CAT.books.filter((b) => b.grup === 'Inti' || b.grup === 'A' || b.grup === 'H');
     const log = CAT.books.slice().sort((a, b) => b.rilis.localeCompare(a.rilis)).slice(0, 9);
     view.innerHTML = `
     <section class="wrap hero">
@@ -201,7 +205,7 @@
           <div class="kpi a"><b>${nf(T.ti)}</b><span>TIM INTI AKTIF</span></div>
           <div class="kpi"><b>${nf(T.td)}</b><span>TIM DAERAH</span></div>
         </div>
-        <div class="btns"><a class="btn amb" href="#mandala">▸ PETA MANDALA</a><a class="btn" href="#doktrin">▸ BACA DOKTRIN</a><a class="btn" href="#intel">▸ CARI INTEL</a></div>
+        <div class="btns"><a class="btn amb" href="#mandala">▸ PETA MANDALA</a><a class="btn" href="#doktrin">▸ BACA DOKTRIN</a><a class="btn" href="#pantau">▸ PANTAU DASBOR</a><a class="btn" href="#intel">▸ CARI INTEL</a></div>
       </div>
       ${mapPanel('peta-situasi', null, 'PETA SITUASI · 32 PROVINSI', 'klik satuan untuk dosir')}
     </section>
@@ -212,7 +216,7 @@
         <div class="f">${s.ti} Tim Inti</div><div class="bar"><i style="width:${(100 * s.ti / maxTi).toFixed(1)}%;background:${wcol(s.g)}"></i></div><div class="f" style="color:var(--mut)">${s.td} Tim Daerah</div></a>`).join('')}</div>
     </section>
     <section class="wrap">
-      <div class="eyebrow">// DOKTRIN</div><h2 class="t">Sembilan buku inti dan buku saku</h2>
+      <div class="eyebrow">// DOKTRIN</div><h2 class="t">Buku inti, buku saku, dan panduan dasbor</h2>
       <p class="sub">Urutannya mengikuti lapis pemerintahan, dari mandat Satgas sampai TNI. Klik map untuk membaca.</p>
       <div class="folders">${core.map(folder).join('')}</div>
     </section>
@@ -232,10 +236,10 @@
   }
 
   VIEWS.doktrin = () => {
-    const core = CAT.books.filter((b) => b.grup === 'Inti' || b.grup === 'A');
+    const core = CAT.books.filter((b) => b.grup === 'Inti' || b.grup === 'A' || b.grup === 'H');
     view.innerHTML = `<section class="wrap">
       <div class="eyebrow">// DOKTRIN · BUKU INTI</div><h1 class="t">Doktrin Satgas TPP</h1>
-      <p class="sub">Buku 1 dan 2 adalah dasar misi. Buku 3 sampai 8 menaiki tangga pemerintahan dari RT sampai pusat, Buku 9 membahas TNI, dan Lampiran A adalah buku saku untuk satu titik.</p>
+      <p class="sub">Buku 1 dan 2 adalah dasar misi. Buku 3 sampai 8 menaiki tangga pemerintahan dari RT sampai pusat, Buku 9 membahas TNI, Lampiran A adalah buku saku untuk satu titik, dan Lampiran H memandu 19 dasbor pemerintah real time.</p>
       <div class="grid3">${core.map((b) => `<div class="panel"><div class="ph"><span>${esc(b.kode.toUpperCase())}</span><span>${b.halaman} hlm · ${dmy(b.rilis)}</span></div>
         <h2 class="t" style="font-size:24px">${esc(b.judul)}</h2>
         <ol class="note" style="padding-left:20px;margin:8px 0 12px">${b.toc.filter(([t]) => !/^(Ringkasan|Daftar isi|Catatan perubahan)$/.test(t)).slice(0, 8).map(([t, h]) => `<li><a href="#baca-${b.slug}-h${h}" style="text-decoration:none">${esc(t)}</a> <span style="font-family:var(--hud);color:var(--dim)">h${h}</span></li>`).join('')}</ol>
@@ -261,7 +265,9 @@
     const p = PROV.get(pc);
     const book = CAT.books.find((b) => b.prov === pc);
     view.innerHTML = `<section class="wrap"><div class="boot"><div class="radar-boot"></div><p>MEMBUKA DOSIR ${esc(p.lampiran)}…</p></div></section>`;
-    const D = await dosir(pc);
+    const [D, PX] = await Promise.all([dosir(pc), pantau().catch(() => null)]);
+    const pri = PX && PX.prov[pc] ? PX.prov[pc] : [];
+    const dmap = PX ? new Map(PX.dasbor.map((d) => [d.id, d])) : new Map();
     const ac = (n) => CAT.acuan.find((a) => a.indikator === n);
     const ind = [['Kemiskinan, Mar 2026', 'miskin', ac('Kemiskinan'), false], ['Pengangguran, Agu 2026', 'pengangguran', ac('Pengangguran terbuka'), false], ['Pertumbuhan, Tw III 2026', 'tumbuh', ac('Pertumbuhan ekonomi'), true]];
     const dsum = D.dprd.reduce((a, x) => a + x[1], 0);
@@ -319,6 +325,11 @@
           ${D.konfirmasi.length ? `<div class="sec">KONFIRMASI SEBELUM BERANGKAT</div><ul>${D.konfirmasi.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${D.linimasa.length ? `<div class="sec">LINI MASA</div><ul class="ltl">${D.linimasa.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ul>` : ''}</div>
       </div>
+      ${pri.length ? `<div class="sec">◉ PANTAU SEBELUM BERANGKAT · ${pri.length} DASBOR PRIORITAS</div>
+      <div class="panel"><div class="ph"><span>DASBOR PEMERINTAH REAL TIME</span><span>dipilih dari risiko, isu, dan jalur layanan lampiran ini</span></div>
+        <ul class="plist2">${pri.map(([id, why, when]) => { const d = dmap.get(id); return `<li><div><b>${esc(d.nama)}</b> <span class="tag">${esc(d.inst)}</span><p>${esc(why)}</p></div><div class="pw">${esc(when)}</div>${ext(d.url, 'BUKA ↗')}</li>`; }).join('')}</ul>
+        <div class="btns" style="margin-top:10px"><a class="btn amb" href="#pantau-${pc}">▸ SEMUA DASBOR DAN DAFTAR CEK</a>${ext(PX.sumber.url, 'REAL TIME GOVERNMENT ↗')}</div>
+        <p class="note">Bagian 12 lampiran ${esc(p.lampiran)} v1.2 memuat daftar yang sama dengan kode QR. Dasbor bukan janji: tunjukkan data dan jalur resmi, jangan menjanjikan bantuan.</p></div>` : ''}
       ${D.rute.length ? `<div class="sec">KE MANA UNTUK APA · JALUR LAYANAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Kode</th><th>Masalah</th><th>Desa</th><th>Kab/kota</th><th>Provinsi</th><th>Pusat</th></tr></thead><tbody>${D.rute.map((r) => `<tr>${r.map((c, i) => `<td${i === 0 ? ' style="font-family:var(--hud);color:var(--amb)"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.temuan.length ? `<div class="sec">DARI TEMUAN KE TINDAKAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Temuan</th><th>Yang dilakukan Satgas</th><th>Alasan</th><th>Rute</th><th>Tindak lanjut</th></tr></thead><tbody>${D.temuan.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.sumber.length ? `<details class="issue" style="margin-top:18px"><summary><span class="tag">SUMBER</span><b>${D.sumber.length} rujukan dosir ini</b></summary><ol class="src">${D.sumber.map(([u, per, kl, url]) => `<li>${esc(u)} <span style="font-family:var(--hud)">(${esc(per)} · ${esc(kl)})</span>${/^https?:\/\//.test(url) ? ` <a href="${esc(url)}" target="_blank" rel="noopener">tautan ↗</a>` : ''}</li>`).join('')}</ol></details>` : ''}
@@ -509,13 +520,78 @@
     $('#sy').addEventListener('change', (e) => { UI.sy = e.target.value; drawScat(); });
   };
 
+  // ---------------------------------------------------------------- pantau: government dashboards
+  const PCOLS = [['karhutla', 'Karhutla'], ['inatews', 'Gempa'], ['cews', 'Iklim'], ['dwt', 'Cuaca jalan'], ['perlinsos', 'Perlinsos'], ['sekolahrakyat', 'Sekolah Rakyat'], ['kopdes', 'Kopdes'], ['knmp', 'Kampung Nelayan'], ['kp2mi', 'PMI'], ['bsps', 'BSPS'], ['sp2kp', 'Harga pangan'], ['bkpm', 'Investasi']];
+  const loadCek = () => { try { return JSON.parse(localStorage.getItem('si-cek') || '{}'); } catch (e) { return {}; } };
+  const saveCek = (o) => { try { localStorage.setItem('si-cek', JSON.stringify(o)); } catch (e) {} };
+  VIEWS.pantau = async (arg) => {
+    view.innerHTML = `<section class="wrap"><div class="boot"><div class="radar-boot"></div><p>MENGHUBUNGKAN DASBOR…</p></div></section>`;
+    let X;
+    try { X = await pantau(); } catch (e) { view.innerHTML = '<section class="wrap"><h1 class="t">Data dasbor gagal dimuat</h1><p class="sub">Periksa koneksi lalu muat ulang halaman.</p></section>'; return; }
+    if (arg && PROV.has(arg)) UI.pprov = arg;
+    const dmap = new Map(X.dasbor.map((d) => [d.id, d]));
+    const inst = new Set(X.dasbor.map((d) => d.inst.split(' ·')[0])).size;
+    const provs = CAT.prov.slice().sort((a, b) => a.lampiran.localeCompare(b.lampiran, 'id', { numeric: true }));
+    const lh = CAT.books.find((b) => b.grup === 'H');
+    view.innerHTML = `<section class="wrap">
+      <div class="eyebrow">// PANTAU · DASBOR PEMERINTAH REAL TIME</div><h1 class="t">Pantau situasi</h1>
+      <p class="sub">${X.dasbor.length} dasbor resmi kementerian dan lembaga, dihimpun Bagian Risdikti dalam <b>Real Time Government</b> dan divalidasi instansi terkait. Pakai dengan pola cek, jawab, catat: cek sebelum berangkat, jawab warga dengan data dan jalur resmi, catat angka beserta waktunya.</p>
+      <div class="kpis">${[['DASBOR', X.dasbor.length], ['INSTANSI', inst], ['KELOMPOK', X.kelompok.length], ['PROVINSI DIPETAKAN', Object.keys(X.prov).length]].map(([l, v], i) => `<div class="kpi${i === 0 ? ' a' : ''}"><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="btns">${ext(X.sumber.url, '▸ REAL TIME GOVERNMENT ↗', 'btn amb')}${lh ? `<a class="btn" href="#baca-${lh.slug}">▸ BACA LAMPIRAN H</a>` : ''}<a class="btn" href="#mandala">▸ DOSIR PROVINSI</a></div>
+    </section>
+    <section class="wrap"><div class="panel"><div class="ph"><span>◉ PAPAN DASBOR</span><span id="pnote">pilih provinsi untuk menyorot prioritas</span></div>
+      <div class="axsel"><label>Provinsi <select class="sel" id="pp" aria-label="Sorot provinsi"><option value="">Semua provinsi</option>${provs.map((p) => `<option value="${p.kode}"${UI.pprov === p.kode ? ' selected' : ''}>${esc(p.lampiran)} · ${esc(p.nama)}</option>`).join('')}</select></label></div>
+      <div class="tabs" role="group" aria-label="Saring kelompok"><button type="button" class="seg${UI.pk === 'all' ? ' on' : ''}" data-pk="all">SEMUA</button>${X.kelompok.map(([k, n]) => `<button type="button" class="seg${UI.pk === k ? ' on' : ''}" data-pk="${k}">${esc(n.toUpperCase())}</button>`).join('')}</div>
+      <div class="dgrid" id="dgrid"></div></div></section>
+    <section class="wrap grid2">
+      <div class="panel"><div class="ph"><span>☑ CEK SEBELUM BERANGKAT</span><span id="cekn"></span></div><div id="cek"></div>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn" id="cekreset">↺ KOSONGKAN</button></div>
+        <p class="note">Centang tersimpan di peramban ini saja. Versi cetak ada di Lampiran A, Lembar 1B, dan Lampiran H, Bagian 03.</p></div>
+      <div class="panel"><div class="ph"><span>⚠ ATURAN PAKAI</span><span>baca sebelum membuka dasbor di depan warga</span></div>
+        <div class="hl" style="grid-template-columns:1fr">${X.etika.map(([a, b]) => `<div><b>${esc(a)}</b><p>${esc(b)}</p></div>`).join('')}</div></div>
+    </section>
+    <section class="wrap"><div class="sec">WARGA BERTANYA · DARI PERTANYAAN KE DASBOR DAN RUTE</div>
+      <div class="tbwrap"><table class="tb"><thead><tr><th>Warga bertanya</th><th>Dasbor</th><th>Yang dilakukan tim</th><th>Rute</th></tr></thead><tbody>${X.skenario.map(([q, id, a, r]) => { const d = dmap.get(id); return `<tr><td>“${esc(q)}”</td><td>${ext(d.url, esc(d.nama) + ' ↗', 'lnk')}<br><span class="note">${esc(d.inst)}</span></td><td>${esc(a)}</td><td style="font-family:var(--hud);color:var(--amb)">${esc(r)}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="note">Rute merujuk tabel <i>Ke mana untuk apa</i> di setiap dosir provinsi.</p></section>
+    <section class="wrap"><div class="panel"><div class="ph"><span>▦ MATRIKS PRIORITAS 32 PROVINSI</span><span>klik baris untuk menyorot · ● disebut di lampiran · ○ dasar semua provinsi</span></div>
+      <div class="scroll"><table class="pmx"><thead><tr><th>Provinsi</th>${PCOLS.map(([, n]) => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${provs.map((p) => { const r = X.matriks[p.kode] || {};
+        return `<tr data-pc="${p.kode}" tabindex="0"${UI.pprov === p.kode ? ' class="on"' : ''}><td><span class="pl">${esc(p.lampiran)}</span> ${esc(p.nama)}</td>${PCOLS.map(([c]) => `<td>${r[c] === 1 ? '<i class="pd"></i>' : r[c] === 0 ? '<i class="pd o"></i>' : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div></section>`;
+    const drawCards = () => {
+      const pr = UI.pprov && X.prov[UI.pprov] ? new Map(X.prov[UI.pprov].map(([id, why, when]) => [id, [why, when]])) : null;
+      const p = UI.pprov ? PROV.get(UI.pprov) : null;
+      let ds = X.dasbor.filter((d) => UI.pk === 'all' || d.k === UI.pk);
+      if (pr) ds = ds.slice().sort((a, b) => (pr.has(b.id) ? 1 : 0) - (pr.has(a.id) ? 1 : 0));
+      $('#pnote').textContent = p ? `${pr.size} dasbor prioritas untuk ${p.nama}` : 'pilih provinsi untuk menyorot prioritas';
+      $('#dgrid').innerHTML = ds.map((d) => { const w = pr && pr.get(d.id); const c = X.cuplikan[d.id];
+        return `<article class="dcard${w ? ' pri' : pr ? ' dim' : ''}"><div class="dh"><span class="tag">${esc(d.inst)}</span>${w ? '<span class="tag warn">PRIORITAS</span>' : ''}</div>
+          <h3>${esc(d.nama)}</h3><p>${esc(d.guna)}</p>${w ? `<p class="why">▸ ${esc(p.singkat || p.nama)}: ${esc(w[0])}</p>` : ''}
+          <dl><dt>KAPAN</dt><dd>${esc(d.kapan)}</dd><dt>BATAS</dt><dd>${esc(d.batas)}</dd></dl>
+          ${c ? `<div class="snap">${c.angka.slice(0, 6).map(([a, b]) => `<div><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('')}<small>cuplikan ${esc(c.waktu)}</small></div>` : ''}
+          ${ext(d.url, `BUKA ↗ <small>${esc(domain(d.url))}</small>`)}</article>`; }).join('');
+    };
+    const drawCek = () => {
+      const st = loadCek(); let n = 0;
+      const ph = [...new Set(X.cek.map((c) => c[0]))];
+      $('#cek').innerHTML = ph.map((f) => `<div class="cph">${esc(f)}</div><ul class="cek">${X.cek.map((c, i) => [c, i]).filter(([c]) => c[0] === f).map(([[, t, id], i]) => { const on = !!st[i]; if (on) n++; const d = id && dmap.get(id);
+        return `<li class="${on ? 'done' : ''}"><label><input type="checkbox" data-ci="${i}"${on ? ' checked' : ''}><span>${esc(t)}${d ? ` · ${ext(d.url, esc(d.nama) + ' ↗', 'lnk')}` : ''}</span></label></li>`; }).join('')}</ul>`).join('');
+      $('#cekn').textContent = `${n} dari ${X.cek.length} beres`;
+      $$('#cek input').forEach((b) => b.addEventListener('change', () => { const o = loadCek(); o[b.dataset.ci] = b.checked; saveCek(o); drawCek(); }));
+    };
+    drawCards(); drawCek();
+    $('#pp').addEventListener('change', (e) => { UI.pprov = e.target.value; $$('.pmx tr[data-pc]').forEach((r) => r.classList.toggle('on', r.dataset.pc === UI.pprov)); drawCards(); });
+    $$('[data-pk]').forEach((b) => b.addEventListener('click', () => { UI.pk = b.dataset.pk; $$('[data-pk]').forEach((x) => x.classList.toggle('on', x === b)); drawCards(); }));
+    $('#cekreset').addEventListener('click', () => { saveCek({}); drawCek(); });
+    const pick = (tr) => { UI.pprov = tr.dataset.pc; $('#pp').value = UI.pprov; $$('.pmx tr[data-pc]').forEach((r) => r.classList.toggle('on', r === tr)); drawCards(); $('#dgrid').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); };
+    $$('.pmx tr[data-pc]').forEach((tr) => { tr.addEventListener('click', () => pick(tr)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(tr); }); });
+  };
+
   // ---------------------------------------------------------------- intel search
   VIEWS.intel = () => {
     view.innerHTML = `<section class="wrap">
       <div class="eyebrow">// INTEL · PENCARIAN TEKS</div><h1 class="t">Cari di seluruh buku</h1>
       <p class="sub">Ketik nama tempat, pejabat, istilah, atau masalah. Pencarian membaca teks semua ${nf(totals().halaman)} halaman. Hasil membuka buku tepat di halamannya.</p>
       <form class="sbox" id="sf"><input id="q" type="search" placeholder="contoh: Babinsa, Dana Desa, Luwu Utara" value="${esc(UI.q)}" autocomplete="off" aria-label="Kata kunci"><button class="btn amb" type="submit">▸ CARI</button></form>
-      <div class="tabs" style="margin-top:12px" role="group" aria-label="Saring buku"><button class="seg${UI.qf === 'all' ? ' on' : ''}" data-qf="all">SEMUA</button><button class="seg${UI.qf === 'Inti' ? ' on' : ''}" data-qf="Inti">BUKU INTI</button><button class="seg${UI.qf === 'A' ? ' on' : ''}" data-qf="A">LAMPIRAN A</button>${Object.keys(SEKTOR).map((g) => `<button class="seg${UI.qf === g ? ' on' : ''}" data-qf="${g}">${g}</button>`).join('')}</div>
+      <div class="tabs" style="margin-top:12px" role="group" aria-label="Saring buku"><button class="seg${UI.qf === 'all' ? ' on' : ''}" data-qf="all">SEMUA</button><button class="seg${UI.qf === 'Inti' ? ' on' : ''}" data-qf="Inti">BUKU INTI</button><button class="seg${UI.qf === 'A' ? ' on' : ''}" data-qf="A">LAMPIRAN A</button><button class="seg${UI.qf === 'H' ? ' on' : ''}" data-qf="H">LAMPIRAN H</button>${Object.keys(SEKTOR).map((g) => `<button class="seg${UI.qf === g ? ' on' : ''}" data-qf="${g}">${g}</button>`).join('')}</div>
       <div class="count" id="qc"></div><ol class="res" id="qr"></ol></section>`;
     const q = $('#q'), qc = $('#qc'), qr = $('#qr');
     const run = async () => {
@@ -590,7 +666,7 @@
     const root = host.attachShadow({ mode: 'open' });
     let frag;
     try { frag = await (await fetch(`books/${slug}.html`)).text(); } catch (e) { $('#rboot').innerHTML = '<p>Buku gagal dimuat. Muat ulang halaman.</p>'; return; }
-    if (location.hash.slice(1).split('-h')[0] !== 'baca-' + slug) return; // navigated away meanwhile
+    if (location.hash.slice(1).replace(/-h\d+$/, '') !== 'baca-' + slug) return; // navigated away meanwhile
     root.innerHTML = `<style>${RCSS}</style><div class="bk">${frag}</div>`;
     $('#rboot').remove();
     const bk = root.querySelector('.bk');
@@ -676,14 +752,14 @@
     hideTip();
     const h = decodeURIComponent(location.hash.slice(1)) || 'puskodal';
     let name = h, arg = '';
-    const m = h.match(/^(baca|mandala|komando)-(.+)$/);
+    const m = h.match(/^(baca|mandala|komando|pantau)-(.+)$/);
     if (m) { name = m[1]; arg = m[2]; }
     OBS.forEach((o) => { try { (o.disconnect || o.stop).call(o); } catch (e) {} }); OBS = [];
     if (name !== 'baca') { if (RD && RD.io) RD.io.disconnect(); RD = null; clearHits(); }
     document.body.classList.toggle('reading', name === 'baca');
     const fn = VIEWS[name] || VIEWS.puskodal;
     let nav = name;
-    if (name === 'baca') { const b = BOOK.get(arg.replace(/-h\d+$/, '')); nav = b && b.prov ? 'mandala' : 'doktrin'; }
+    if (name === 'baca') { const b = BOOK.get(arg.replace(/-h\d+$/, '')); nav = b && b.prov ? 'mandala' : b && b.grup === 'H' ? 'pantau' : 'doktrin'; }
     $$('#nav a').forEach((a) => { const on = a.dataset.r === nav; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const before = RD && RD.slug;
     fn(arg);
