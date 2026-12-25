@@ -196,7 +196,7 @@
       <div>
         <div class="eyebrow">// OPERASI SATGAS TPP · DESEMBER 2026 – APRIL 2027</div>
         <h1 class="t">Pusat komando pustaka</h1>
-        <p class="brief">Semua doktrin, peta sektor, dan dosir wilayah untuk Tim Penatar Pemerintah ada di satu layar. Isinya sama dengan buku pembekalan v1.1: baca per menu, buka daerah dari peta, atau cari kata di seluruh halaman.</p>
+        <p class="brief">Semua doktrin, peta sektor, dan dosir wilayah untuk Tim Penatar Pemerintah ada di satu layar. Isinya sama dengan buku pembekalan edisi ringkas v2.0: baca per menu, buka daerah dari peta, atau cari kata di seluruh halaman.</p>
         <div class="tminus"><b>${tm}</b><span>${days > 0 ? 'hari menuju pelaksanaan Januari 2027' : 'hari sejak pelaksanaan dimulai Januari 2027'}<br>Tahap Jawa 29 tim inti, 145 tim daerah, 174 titik (Buku 1, hlm 12)</span></div>
         <div class="kpis">
           <div class="kpi"><b>${nf(T.dokumen)}</b><span>DOKUMEN</span></div>
@@ -329,7 +329,7 @@
       <div class="panel"><div class="ph"><span>DASBOR PEMERINTAH REAL TIME</span><span>dipilih dari risiko, isu, dan jalur layanan lampiran ini</span></div>
         <ul class="plist2">${pri.map(([id, why, when]) => { const d = dmap.get(id); return `<li><div><b>${esc(d.nama)}</b> <span class="tag">${esc(d.inst)}</span><p>${esc(why)}</p></div><div class="pw">${esc(when)}</div>${ext(d.url, 'BUKA ↗')}</li>`; }).join('')}</ul>
         <div class="btns" style="margin-top:10px"><a class="btn amb" href="#pantau-${pc}">▸ SEMUA DASBOR DAN DAFTAR CEK</a>${ext(PX.sumber.url, 'REAL TIME GOVERNMENT ↗')}</div>
-        <p class="note">Bagian 12 lampiran ${esc(p.lampiran)} v1.2 memuat daftar yang sama dengan kode QR. Dasbor bukan janji: tunjukkan data dan jalur resmi, jangan menjanjikan bantuan.</p></div>` : ''}
+        <p class="note">Bagian 12 lampiran ${esc(p.lampiran)} v2.0 memuat daftar yang sama dengan kode QR. Dasbor bukan janji: tunjukkan data dan jalur resmi, jangan menjanjikan bantuan.</p></div>` : ''}
       ${D.rute.length ? `<div class="sec">KE MANA UNTUK APA · JALUR LAYANAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Kode</th><th>Masalah</th><th>Desa</th><th>Kab/kota</th><th>Provinsi</th><th>Pusat</th></tr></thead><tbody>${D.rute.map((r) => `<tr>${r.map((c, i) => `<td${i === 0 ? ' style="font-family:var(--hud);color:var(--amb)"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.temuan.length ? `<div class="sec">DARI TEMUAN KE TINDAKAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Temuan</th><th>Yang dilakukan Satgas</th><th>Alasan</th><th>Rute</th><th>Tindak lanjut</th></tr></thead><tbody>${D.temuan.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.sumber.length ? `<details class="issue" style="margin-top:18px"><summary><span class="tag">SUMBER</span><b>${D.sumber.length} rujukan dosir ini</b></summary><ol class="src">${D.sumber.map(([u, per, kl, url]) => `<li>${esc(u)} <span style="font-family:var(--hud)">(${esc(per)} · ${esc(kl)})</span>${/^https?:\/\//.test(url) ? ` <a href="${esc(url)}" target="_blank" rel="noopener">tautan ↗</a>` : ''}</li>`).join('')}</ol></details>` : ''}
