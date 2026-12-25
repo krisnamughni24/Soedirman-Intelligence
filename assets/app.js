@@ -15,7 +15,7 @@
   const tip = $('#tip');
   let CAT = null, PROV = new Map(), BOOK = new Map(), SEARCH = null;
   const DOS = new Map();
-  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1, metric: 'tim_inti', sx: 'miskin', sy: 'tumbuh', comp: 'tim_inti', tm: 'desa', org: 'satgas', cols: ['sipil', 'tni', 'polri'], pprov: '', pk: 'all' };
+  const UI = { mapMode: 'operasi', sektor: 'all', q: '', qf: 'all', mode: null, zoom: 1, metric: 'tim', sx: 'miskin', sy: 'tumbuh', comp: 'tim', tm: 'desa', org: 'satgas', cols: ['sipil', 'tni', 'polri'], pprov: '', pk: 'all' };
   const PDRBC = ['var(--amb)', 'var(--g)', 'var(--cy)', 'var(--wE)', 'var(--wF)', 'var(--wG)', 'var(--dim)'];
   let OBS = [];
   const track = (o) => { if (o) OBS.push(o); return o; };
@@ -96,7 +96,7 @@
   function mapSVG(sel, opts = {}) {
     const { w: W, h: H, shapes } = CAT.peta;
     const mode = opts.mode || 'operasi';
-    const key = mode === 'miskin' ? 'miskin' : mode === 'tumbuh' ? 'tumbuh' : 'tim_inti';
+    const key = mode === 'miskin' ? 'miskin' : mode === 'tumbuh' ? 'tumbuh' : 'tim';
     const vals = CAT.prov.map((p) => p[key]);
     const lo = Math.min(...vals), hi = Math.max(...vals);
     const op = (v) => 0.2 + 0.8 * ((v - lo) / (hi - lo || 1));
@@ -114,7 +114,7 @@
     shapes.forEach(([k, nm, d]) => {
       const p = PROV.get(k);
       const fill = !p ? 'url(#hz)' : mode === 'operasi' ? wcol(p.grup) : MODES[mode][1];
-      const fo = !p ? 1 : mode === 'operasi' ? 0.38 + 0.5 * ((p.tim_inti - 1) / 8) : op(p[key]);
+      const fo = !p ? 1 : mode === 'operasi' ? 0.38 + 0.5 * Math.min(1, Math.max(0, (p.tim - 5) / 35)) : op(p[key]);
       s += `<path class="pv${!p ? ' off' : ''}${sel === k ? ' sel' : ''}" data-pc="${k}" d="${d}" style="fill:${fill};fill-opacity:${fo.toFixed(2)}${p && p.status !== 'Aktif' ? ';stroke-dasharray:5 4;stroke:var(--ink)' : ''}"/>`;
     });
     // radar sweep
@@ -137,7 +137,7 @@
       s += `<g class="u${sel === k ? ' sel' : ''}" data-pc="${k}" transform="translate(${x - w / 2},${y - h / 2})">`;
       if (sel === k && !reduce) s += `<circle class="blip" cx="${w / 2}" cy="${h / 2}" r="3"><animate attributeName="r" from="4" to="34" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" from="1" to="0" dur="2s" repeatCount="indefinite"/></circle>`;
       s += `<rect width="${w}" height="${h}" style="stroke:${wcol(p.grup)}"/><line x1="0" y1="0" x2="${w}" y2="${h}" style="stroke:${wcol(p.grup)}"/><line x1="${w}" y1="0" x2="0" y2="${h}" style="stroke:${wcol(p.grup)}"/>`;
-      if (!opts.small || sel === k) s += `<text x="${w + 3}" y="${h - 2}" class="lbt">${esc(p.lampiran)}${opts.labels ? ' · ' + p.tim_inti : ''}</text>`;
+      if (!opts.small || sel === k) s += `<text x="${w + 3}" y="${h - 2}" class="lbt">${esc(p.lampiran)}${opts.labels ? ' · ' + p.tim : ''}</text>`;
       s += '</g>';
     });
     s += '</svg>';
@@ -149,14 +149,14 @@
       if (!t) return hideTip();
       const k = t.dataset.pc, p = PROV.get(k);
       const shp = CAT.peta.shapes.find((s) => s[0] === k);
-      if (!p) return showTip(ev, `<b>${esc(shp ? shp[1].toUpperCase() : k)}</b>Di luar cakupan: tidak ada Tim Inti`);
-      showTip(ev, `<b>${esc(p.lampiran)} · ${esc(p.nama.toUpperCase())}</b>Tim Inti ${p.tim_inti} · Tim Daerah ${p.tim_daerah}${p.status === 'Aktif' ? '' : ' (cadangan)'}<br>Miskin ${n2(p.miskin)}% · Tumbuh ${n2(p.tumbuh)}%<br>Gub. ${esc(p.gubernur)}<br>▸ klik untuk dosir`);
+      if (!p) return showTip(ev, `<b>${esc(shp ? shp[1].toUpperCase() : k)}</b>Di luar cakupan: Papua ditiadakan (Lampiran Jadwal v4-2)`);
+      showTip(ev, `<b>${esc(p.lampiran)} · ${esc(p.nama.toUpperCase())}</b>TPP ${p.tim_inti} · TPD ${p.tim_daerah}<br>Miskin ${n2(p.miskin)}% · Tumbuh ${n2(p.tumbuh)}%<br>Gub. ${esc(p.gubernur)}<br>▸ klik untuk dosir`);
     });
     box.addEventListener('mouseleave', hideTip);
     box.addEventListener('click', (ev) => { const t = ev.target.closest('[data-pc]'); if (t && PROV.get(t.dataset.pc)) { hideTip(); onPick(t.dataset.pc); } });
   }
   const legendHTML = (mode) => {
-    if (mode === 'operasi') return Object.entries(SEKTOR).map(([g, n]) => `<span><i style="background:${wcol(g)}"></i>${g} ${esc(n)}</span>`).join('') + '<span><i style="background:repeating-linear-gradient(45deg,var(--dim) 0 2px,transparent 2px 5px)"></i>non-operasi</span><span>☒ satuan = Tim Inti per provinsi; garis putus = cadangan</span>';
+    if (mode === 'operasi') return Object.entries(SEKTOR).map(([g, n]) => `<span><i style="background:${wcol(g)}"></i>${g} ${esc(n)}</span>`).join('') + '<span><i style="background:repeating-linear-gradient(45deg,var(--dim) 0 2px,transparent 2px 5px)"></i>non-operasi</span><span>☒ satuan = jumlah tim (TPP + TPD) per provinsi; Papua ditiadakan</span>';
     const key = mode === 'miskin' ? 'miskin' : 'tumbuh';
     const v = CAT.prov.map((p) => p[key]);
     return `<span>${MODES[mode][0]} %</span><span>${n2(Math.min(...v))}</span><span><i style="width:90px;background:linear-gradient(90deg,color-mix(in srgb,${MODES[mode][1]} 20%,transparent),${MODES[mode][1]})"></i></span><span>${n2(Math.max(...v))}</span>`;
@@ -181,29 +181,29 @@
   const VIEWS = {};
   VIEWS.puskodal = () => {
     const T = totals();
-    const start = new Date(2027, 0, 1), now = new Date();
+    const start = new Date(2027, 0, 11), now = new Date();
     const days = Math.ceil((start - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
     const tm = days > 0 ? `T-${days}` : `H+${-days}`;
     const sek = Object.keys(SEKTOR).map((g) => {
       const ps = CAT.prov.filter((p) => p.grup === g), act = ps.filter((p) => p.status === 'Aktif');
-      return { g, n: ps.length, ti: act.reduce((a, p) => a + p.tim_inti, 0), td: act.reduce((a, p) => a + p.tim_daerah, 0) };
+      return { g, n: ps.length, ti: act.reduce((a, p) => a + p.tim_inti, 0), td: act.reduce((a, p) => a + p.tim_daerah, 0), tt: act.reduce((a, p) => a + p.tim, 0) };
     });
-    const maxTi = Math.max(...sek.map((s) => s.ti));
+    const maxTi = Math.max(...sek.map((s) => s.tt));
     const core = CAT.books.filter((b) => b.grup === 'Inti' || b.grup === 'A' || b.grup === 'H');
     const log = CAT.books.slice().sort((a, b) => b.rilis.localeCompare(a.rilis)).slice(0, 9);
     view.innerHTML = `
     <section class="wrap hero">
       <div>
-        <div class="eyebrow">// OPERASI SATGAS TPP · DESEMBER 2026 – APRIL 2027</div>
+        <div class="eyebrow">// OPERASI SATGAS TPP · DESEMBER 2026 – MARET 2027</div>
         <h1 class="t">Pusat komando pustaka</h1>
-        <p class="brief">Semua doktrin, peta sektor, dan dosir wilayah untuk Tim Penatar Pemerintah ada di satu layar. Isinya sama dengan buku pembekalan edisi ringkas v2.0: baca per menu, buka daerah dari peta, atau cari kata di seluruh halaman.</p>
-        <div class="tminus"><b>${tm}</b><span>${days > 0 ? 'hari menuju pelaksanaan Januari 2027' : 'hari sejak pelaksanaan dimulai Januari 2027'}<br>Tahap Jawa 29 tim inti, 145 tim daerah, 174 titik (Buku 1, hlm 12)</span></div>
+        <p class="brief">Semua doktrin, peta sektor, dan dosir wilayah untuk Tim Penatar Pemerintah ada di satu layar. Isinya sama dengan buku pembekalan v3.0, yang datanya mengikuti Lampiran Jadwal 6.492 Kecamatan v4-2: baca per menu, buka daerah dari peta, atau cari kata di seluruh halaman.</p>
+        <div class="tminus"><b>${tm}</b><span>${days > 0 ? 'hari menuju sesi pertama, Senin 11 Januari 2027' : 'hari sejak sesi pertama, Senin 11 Januari 2027'}<br>614 tim · 6.492 kecamatan · TPP selesai 25 Feb · Fase III 15–31 Mar (Lampiran Jadwal v4-2)</span></div>
         <div class="kpis">
           <div class="kpi"><b>${nf(T.dokumen)}</b><span>DOKUMEN</span></div>
           <div class="kpi"><b>${nf(T.halaman)}</b><span>HALAMAN</span></div>
           <div class="kpi"><b>${nf(T.provinsi)}</b><span>PROVINSI</span></div>
-          <div class="kpi a"><b>${nf(T.ti)}</b><span>TIM INTI AKTIF</span></div>
-          <div class="kpi"><b>${nf(T.td)}</b><span>TIM DAERAH</span></div>
+          <div class="kpi a"><b>${nf(T.ti)}</b><span>TPP</span></div>
+          <div class="kpi"><b>${nf(T.td)}</b><span>TPD</span></div>
         </div>
         <div class="btns"><a class="btn amb" href="#mandala">▸ PETA MANDALA</a><a class="btn" href="#doktrin">▸ BACA DOKTRIN</a><a class="btn" href="#pantau">▸ PANTAU DASBOR</a><a class="btn" href="#intel">▸ CARI INTEL</a></div>
       </div>
@@ -211,9 +211,9 @@
     </section>
     <section class="wrap">
       <div class="eyebrow">// SUSUNAN TEMPUR</div><h2 class="t">Order of battle per sektor</h2>
-      <p class="sub">Usulan sebaran tim di lampiran daerah, dijumlah per sektor. ${T.cad} provinsi berstatus cadangan dan tidak dihitung.</p>
+      <p class="sub">Tim per sektor menurut Lampiran Jadwal v4-2: TPP hanya di Jawa–Sumatera, satu TPD per kab/kota ditambah TPD Provinsi. Papua ditiadakan.</p>
       <div class="orbat">${sek.map((s) => `<a class="ob" href="#mandala-${s.g.toLowerCase()}"><div class="n">SEKTOR ${s.g} · ${s.n} PROVINSI</div><div class="r">${esc(SEKTOR[s.g])}</div>
-        <div class="f">${s.ti} Tim Inti</div><div class="bar"><i style="width:${(100 * s.ti / maxTi).toFixed(1)}%;background:${wcol(s.g)}"></i></div><div class="f" style="color:var(--mut)">${s.td} Tim Daerah</div></a>`).join('')}</div>
+        <div class="f">${s.tt} tim</div><div class="bar"><i style="width:${(100 * s.tt / maxTi).toFixed(1)}%;background:${wcol(s.g)}"></i></div><div class="f" style="color:var(--mut)">${s.ti} TPP · ${s.td} TPD</div></a>`).join('')}</div>
     </section>
     <section class="wrap">
       <div class="eyebrow">// DOKTRIN</div><h2 class="t">Buku inti, buku saku, dan panduan dasbor</h2>
@@ -256,7 +256,7 @@
       ${mapPanel('peta-mandala', null, 'PETA MANDALA', 'klik satuan untuk dosir')}
       <div class="tabs" style="margin-top:18px" role="group" aria-label="Pilih sektor"><button class="seg${UI.sektor === 'all' ? ' on' : ''}" data-sk="all">SEMUA</button>${Object.entries(SEKTOR).map(([g, n]) => `<button class="seg${UI.sektor === g ? ' on' : ''}" data-sk="${g}">${g} · ${esc(n.toUpperCase())}</button>`).join('')}</div>
       <div class="plist">${list.map((p) => `<a class="pc" href="#mandala-${p.kode}"><span class="st tag ${p.status === 'Aktif' ? 'ok' : 'warn'}">${p.status.toUpperCase()}</span><div class="k">LAMPIRAN ${esc(p.lampiran)} · SEKTOR ${p.grup}</div><div class="nm">${esc(p.nama)}</div>
-        <div class="m">TIM ${p.tim_inti} INTI / ${p.tim_daerah} DAERAH<br>${p.kab_kota} KAB/KOTA · ${nf(p.kecamatan)} KEC<br>GUB. ${esc(p.gubernur.toUpperCase())}</div></a>`).join('')}</div></section>`;
+        <div class="m">TIM ${p.tim_inti} TPP / ${p.tim_daerah} TPD<br>${p.kab_kota} KAB/KOTA · ${nf(p.kecamatan)} KEC<br>GUB. ${esc(p.gubernur.toUpperCase())}</div></a>`).join('')}</div></section>`;
     bindMapPanel($('#peta-mandala'), null, (pc) => { location.hash = 'mandala-' + pc; });
     $$('[data-sk]').forEach((b) => b.addEventListener('click', () => { UI.sektor = b.dataset.sk; VIEWS.mandala(); }));
   };
@@ -277,7 +277,7 @@
       <div class="dhead"><div><div class="code">◆ DOSIR INTELIJEN · LAMPIRAN ${esc(p.lampiran)} · SEKTOR ${p.grup} ${esc(SEKTOR[p.grup].toUpperCase())}</div>
         <h1 class="t">${esc(p.nama)}</h1><p class="sub" style="margin:0">${esc(p.profil)}</p></div>
         <div class="btns"><span class="tag ${p.status === 'Aktif' ? 'ok' : 'warn'}" style="align-self:center">${p.status.toUpperCase()}</span>${book ? `<a class="btn amb" href="#baca-${book.slug}">▸ BACA LAMPIRAN</a><a class="btn" href="${esc(book.drive)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}<a class="btn" href="#mandala">◂ PETA</a></div></div>
-      <div class="stats">${[['TIM INTI', p.tim_inti], ['TIM DAERAH', p.tim_daerah], ['KAB/KOTA', p.kab_kota], ['KECAMATAN', p.kecamatan], ['DESA', p.desa], ['KELURAHAN', p.kelurahan]].map(([l, v], i) => `<div class="stat"><b${i === 0 ? ' style="color:var(--amb)"' : ''}>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="stats">${[['TPP', p.tim_inti], ['TPD', p.tim_daerah], ['KAB/KOTA', p.kab_kota], ['KECAMATAN', p.kecamatan], ['DESA', p.desa], ['KELURAHAN', p.kelurahan]].map(([l, v], i) => `<div class="stat"><b${i === 0 ? ' style="color:var(--amb)"' : ''}>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
       <div class="grid2">
         <div class="panel"><div class="ph"><span>▤ KOMANDO DAERAH</span><span>per 11–15 Des 2026</span></div>
           <dl class="kv">${[['Gubernur', p.gubernur], ['Wakil', p.wakil], ['Masa jabatan', `${p.masa}, ${p.dasar}`], ['Ketua DPRD', p.ketua_dprd], ['Sekda', p.sekda], ['Kodam', p.kodam], ['Ibu kota', p.ibu_kota], ['Penduduk', p.penduduk], ['Masyarakat', p.suku], ['IPM', p.ipm]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v || '—')}</dd>`).join('')}</dl>
@@ -329,7 +329,7 @@
       <div class="panel"><div class="ph"><span>DASBOR PEMERINTAH REAL TIME</span><span>dipilih dari risiko, isu, dan jalur layanan lampiran ini</span></div>
         <ul class="plist2">${pri.map(([id, why, when]) => { const d = dmap.get(id); return `<li><div><b>${esc(d.nama)}</b> <span class="tag">${esc(d.inst)}</span><p>${esc(why)}</p></div><div class="pw">${esc(when)}</div>${ext(d.url, 'BUKA ↗')}</li>`; }).join('')}</ul>
         <div class="btns" style="margin-top:10px"><a class="btn amb" href="#pantau-${pc}">▸ SEMUA DASBOR DAN DAFTAR CEK</a>${ext(PX.sumber.url, 'REAL TIME GOVERNMENT ↗')}</div>
-        <p class="note">Bagian 12 lampiran ${esc(p.lampiran)} v2.0 memuat daftar yang sama dengan kode QR. Dasbor bukan janji: tunjukkan data dan jalur resmi, jangan menjanjikan bantuan.</p></div>` : ''}
+        <p class="note">Bagian 12 lampiran ${esc(p.lampiran)} v3.0 memuat daftar yang sama dengan kode QR. Dasbor bukan janji: tunjukkan data dan jalur resmi, jangan menjanjikan bantuan.</p></div>` : ''}
       ${D.rute.length ? `<div class="sec">KE MANA UNTUK APA · JALUR LAYANAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Kode</th><th>Masalah</th><th>Desa</th><th>Kab/kota</th><th>Provinsi</th><th>Pusat</th></tr></thead><tbody>${D.rute.map((r) => `<tr>${r.map((c, i) => `<td${i === 0 ? ' style="font-family:var(--hud);color:var(--amb)"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.temuan.length ? `<div class="sec">DARI TEMUAN KE TINDAKAN</div><div class="tbwrap"><table class="tb"><thead><tr><th>Temuan</th><th>Yang dilakukan Satgas</th><th>Alasan</th><th>Rute</th><th>Tindak lanjut</th></tr></thead><tbody>${D.temuan.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${D.sumber.length ? `<details class="issue" style="margin-top:18px"><summary><span class="tag">SUMBER</span><b>${D.sumber.length} rujukan dosir ini</b></summary><ol class="src">${D.sumber.map(([u, per, kl, url]) => `<li>${esc(u)} <span style="font-family:var(--hud)">(${esc(per)} · ${esc(kl)})</span>${/^https?:\/\//.test(url) ? ` <a href="${esc(url)}" target="_blank" rel="noopener">tautan ↗</a>` : ''}</li>`).join('')}</ol></details>` : ''}
@@ -460,7 +460,7 @@
 
   // ---------------------------------------------------------------- data analytics
   const METRICS = {
-    tim_inti: ['Tim Inti', nf], tim_daerah: ['Tim Daerah', nf], miskin: ['Kemiskinan %', (v) => n2(v) + '%'], pengangguran: ['Pengangguran %', (v) => n2(v) + '%'],
+    tim: ['Jumlah tim', nf], tim_inti: ['TPP', nf], tim_daerah: ['TPD', nf], miskin: ['Kemiskinan %', (v) => n2(v) + '%'], pengangguran: ['Pengangguran %', (v) => n2(v) + '%'],
     tumbuh: ['Pertumbuhan %', (v) => n2(v) + '%'], kab_kota: ['Kab/kota', nf], kecamatan: ['Kecamatan', nf], desa: ['Desa', nf], kelurahan: ['Kelurahan', nf],
   };
   const NATREF = { miskin: 'Kemiskinan', pengangguran: 'Pengangguran terbuka', tumbuh: 'Pertumbuhan ekonomi' };
@@ -470,22 +470,22 @@
     const sel = (id, cur, keys) => `<select class="sel" id="${id}" aria-label="Pilih ukuran">${keys.map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(METRICS[k][0])}</option>`).join('')}</select>`;
     view.innerHTML = `<section class="wrap">
       <div class="eyebrow">// DATA · ANALITIK WILAYAH</div><h1 class="t">Data 32 provinsi</h1>
-      <div class="kpis">${[['PROVINSI', T.provinsi], ['TIM INTI AKTIF', T.ti], ['TIM DAERAH', T.td], ['KECAMATAN', CAT.prov.reduce((a, p) => a + p.kecamatan, 0)], ['DESA + KEL.', CAT.prov.reduce((a, p) => a + p.desa + p.kelurahan, 0)]].map(([l, v], i) => `<div class="kpi${i === 1 ? ' a' : ''}"><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="kpis">${[['PROVINSI', T.provinsi], ['TPP', T.ti], ['TPD', T.td], ['KECAMATAN', CAT.prov.reduce((a, p) => a + p.kecamatan, 0)], ['DESA + KEL.', CAT.prov.reduce((a, p) => a + p.desa + p.kelurahan, 0)]].map(([l, v], i) => `<div class="kpi${i === 1 ? ' a' : ''}"><b>${nf(v)}</b><span>${l}</span></div>`).join('')}</div>
       <div class="panel" id="peringkat"><div class="ph"><span>▥ PERINGKAT PROVINSI</span><span>klik batang untuk dosir</span></div>
         <div class="mapbar" role="group" aria-label="Ukuran peringkat">${Object.keys(METRICS).map((k) => `<button type="button" class="seg${UI.metric === k ? ' on' : ''}" data-m="${k}">${esc(METRICS[k][0].toUpperCase())}</button>`).join('')}</div>
         <div class="vbox" id="rank"></div><p class="note" id="rnote"></p></div>
       <div class="grid2" style="margin-top:16px">
-        <div class="panel"><div class="ph"><span>◈ MATRIKS INDIKATOR</span><span>ukuran titik = Tim Inti</span></div>
+        <div class="panel"><div class="ph"><span>◈ MATRIKS INDIKATOR</span><span>ukuran titik = jumlah tim</span></div>
           <div class="axsel"><label>Sumbu X ${sel('sx', UI.sx, Object.keys(METRICS))}</label><label>Sumbu Y ${sel('sy', UI.sy, Object.keys(METRICS))}</label></div>
           <div class="vbox" id="scat"></div></div>
         <div class="panel"><div class="ph"><span>◔ KOMPOSISI PER SEKTOR</span><span>arahkan ke irisan</span></div>
-          <div class="mapbar" role="group" aria-label="Ukuran komposisi">${['tim_inti', 'tim_daerah', 'kecamatan', 'desa'].map((k) => `<button type="button" class="seg${UI.comp === k ? ' on' : ''}" data-c="${k}">${esc(METRICS[k][0].toUpperCase())}</button>`).join('')}</div>
+          <div class="mapbar" role="group" aria-label="Ukuran komposisi">${['tim', 'tim_inti', 'tim_daerah', 'kecamatan', 'desa'].map((k) => `<button type="button" class="seg${UI.comp === k ? ' on' : ''}" data-c="${k}">${esc(METRICS[k][0].toUpperCase())}</button>`).join('')}</div>
           <div class="eco"><div class="vbox" id="comp"></div><div class="plegend col" id="compleg"></div></div></div>
       </div>
       <div class="panel" style="margin-top:16px"><div class="ph"><span>▦ BEBAN WILAYAH KERJA</span><span>luas kotak = jumlah wilayah</span></div>
         <div class="mapbar" role="group" aria-label="Ukuran treemap"><button type="button" class="seg${UI.tm === 'desa' ? ' on' : ''}" data-t="desa">DESA + KELURAHAN</button><button type="button" class="seg${UI.tm === 'kecamatan' ? ' on' : ''}" data-t="kecamatan">KECAMATAN</button></div>
         <div class="vbox" id="tree"></div></div>
-      <p class="note">Sumber: lampiran daerah B–G (usulan sebaran tim, data wilayah Kepmendagri, indikator BPS Maret–Agustus 2026). Provinsi cadangan ditampilkan pudar.</p>
+      <p class="note">Sumber: lampiran daerah B–G (tim menurut Lampiran Jadwal v4-2, data wilayah Kepmendagri, indikator BPS Maret–Agustus 2026).</p>
     </section>`;
     const sekLabel = (p) => `${p.lampiran} ${p.singkat}`;
     const drawRank = () => {
@@ -498,7 +498,7 @@
     const drawScat = () => {
       const [xl, xf] = METRICS[UI.sx], [yl, yf] = METRICS[UI.sy];
       const xr = NATREF[UI.sx] && CAT.acuan.find((a) => a.indikator === NATREF[UI.sx]), yr = NATREF[UI.sy] && CAT.acuan.find((a) => a.indikator === NATREF[UI.sy]);
-      track(VIZ.scatter($('#scat'), { rows: CAT.prov.map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, grup: p.grup, x: p[UI.sx], y: p[UI.sy], r: p.tim_inti })), xLab: xl, yLab: yl, xFmt: xf, yFmt: yf, rLab: 'Tim Inti', xTick: (v) => nf(v) + (NATREF[UI.sx] ? '%' : ''), yTick: (v) => nf(v) + (NATREF[UI.sy] ? '%' : ''),
+      track(VIZ.scatter($('#scat'), { rows: CAT.prov.map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, grup: p.grup, x: p[UI.sx], y: p[UI.sy], r: p.tim })), xLab: xl, yLab: yl, xFmt: xf, yFmt: yf, rLab: 'Jumlah tim', xTick: (v) => nf(v) + (NATREF[UI.sx] ? '%' : ''), yTick: (v) => nf(v) + (NATREF[UI.sy] ? '%' : ''),
         xRef: xr ? xr.nilai : null, yRef: yr ? yr.nilai : null, onPick: goP }));
     };
     const drawComp = () => {
@@ -509,8 +509,8 @@
     const drawTree = () => {
       const k = UI.tm;
       track(VIZ.treemap($('#tree'), { name: k === 'desa' ? 'Desa + kelurahan' : 'Kecamatan', onPick: goP,
-        groups: Object.entries(SEKTOR).map(([g, n]) => ({ name: n, grup: g, items: CAT.prov.filter((p) => p.grup === g).map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, v: k === 'desa' ? p.desa + p.kelurahan : p.kecamatan, tim: p.tim_inti })) })),
-        extra: (d) => `Tim Inti ${d.tim}` }));
+        groups: Object.entries(SEKTOR).map(([g, n]) => ({ name: n, grup: g, items: CAT.prov.filter((p) => p.grup === g).map((p) => ({ kode: p.kode, label: `${p.lampiran} · ${p.nama}`, short: p.singkat, v: k === 'desa' ? p.desa + p.kelurahan : p.kecamatan, tim: p.tim })) })),
+        extra: (d) => `${d.tim} tim` }));
     };
     drawRank(); drawScat(); drawComp(); drawTree();
     $$('[data-m]').forEach((b) => b.addEventListener('click', () => { UI.metric = b.dataset.m; $$('[data-m]').forEach((x) => x.classList.toggle('on', x === b)); drawRank(); }));
